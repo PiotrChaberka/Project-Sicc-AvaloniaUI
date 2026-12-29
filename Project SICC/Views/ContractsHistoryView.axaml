@@ -2,7 +2,96 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="720"
              x:Class="Project_SICC.Views.ContractsHistoryView">
-    Welcome to Avalonia!
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="1120" Margin="32,28,32,32" Spacing="20">
+
+            <StackPanel Spacing="10">
+                <Button Classes="ghost" Click="OnBackClick" HorizontalAlignment="Left" Padding="8,5" Margin="-8,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource ArrowLeftIcon}" Width="13" Height="13"/>
+                        <TextBlock Text="Contractors" FontSize="12.5"/>
+                    </StackPanel>
+                </Button>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Contracts History" Classes="pageTitle"/>
+                        <TextBlock Text="Review past agreements and archived values." Classes="pageSubtitle"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="DB pending" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- Filter Bar Card -->
+            <Border Classes="card" Padding="18">
+                <Grid ColumnDefinitions="1.6*, 0.8*, 0.85*, 0.85*" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="5">
+                        <TextBlock Text="Search" Classes="fieldLabel"/>
+                        <TextBox Classes="input" Watermark="Contract number or contractor"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="5">
+                        <TextBlock Text="Status" Classes="fieldLabel"/>
+                        <ComboBox Classes="input" SelectedIndex="0">
+                            <ComboBoxItem Content="All"/>
+                            <ComboBoxItem Content="Active"/>
+                            <ComboBoxItem Content="Completed"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="5">
+                        <TextBlock Text="From Date" Classes="fieldLabel"/>
+                        <DatePicker HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Spacing="5">
+                        <TextBlock Text="To Date" Classes="fieldLabel"/>
+                        <DatePicker HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- History Table Card -->
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Archive" Classes="sectionTitle" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1"
+                                Classes="secondary"
+                                IsEnabled="False"
+                                Content="Export Sheet"
+                                ToolTip.Tip="Planned: export filtered rows to a spreadsheet"/>
+                    </Grid>
+
+                    <StackPanel Spacing="0">
+                        <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="14,9">
+                            <Grid ColumnDefinitions="1.2*, 1.2*, 1*, 1*, 0.9*, 0.7*" ColumnSpacing="10">
+                                <TextBlock Grid.Column="0" Text="Contract No." Classes="tableHeader"/>
+                                <TextBlock Grid.Column="1" Text="Contractor" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="2" Text="Start Date" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="3" Text="End Date" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="4" Text="Value" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="5" Text="Status" Classes="tableHeader"/>
+                            </Grid>
+                        </Border>
+
+                        <Border Background="{StaticResource BgInputBrush}"
+                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1,0,1,1"
+                                CornerRadius="0,0,5,5"
+                                Padding="24,56">
+                            <StackPanel Spacing="6" HorizontalAlignment="Center">
+                                <TextBlock Text="No contract history loaded" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Connect AppDbContext.Contracts to view archived records." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

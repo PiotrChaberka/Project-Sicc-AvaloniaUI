@@ -1,60 +1,43 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Project_SICC.ViewModels;
 using System;
 
 namespace Project_SICC.Views
 {
     public partial class ContractorsPageView : UserControl
     {
-        private Type _currentViewType = typeof(ContractorsPageView); // Default to current view
-
         public ContractorsPageView()
         {
             InitializeComponent();
         }
 
-        // Simple method to redirect to another view
-        private void NavigateTo(Type viewType)
+        private void NavigateTo(Type viewModelType)
         {
-            if (viewType != _currentViewType)
+            if ((TopLevel.GetTopLevel(this) as Window)?.DataContext is MainWindowViewModel vm)
             {
-                var instance = Activator.CreateInstance(viewType);
-                if (instance is UserControl view)
-                {
-                    // This assumes the view is part of a navigation context (e.g., replaced in a ContentControl)
-                    // In a real app, this would be handled by the parent (e.g., MainWindow) via a binding
-                    var parent = this.Parent as ContentControl;
-                    if (parent != null)
-                    {
-                        parent.Content = view;
-                        _currentViewType = viewType;
-                    }
-                }
+                vm.NavigateTo(viewModelType);
             }
         }
 
-        private void OnContractorDetailsClick(object sender, RoutedEventArgs e)
+        private void OnContractorDetailsClick(object? sender, RoutedEventArgs e)
         {
-            NavigateTo(typeof(ContractorDetailsView));
+            NavigateTo(typeof(ContractorDetailsViewModel));
         }
 
-        private void OnContractsClick(object sender, RoutedEventArgs e)
+        private void OnContractsClick(object? sender, RoutedEventArgs e)
         {
-            NavigateTo(typeof(ContractsView));
+            NavigateTo(typeof(ContractsViewModel));
         }
 
-        private void OnContractsHistoryClick(object sender, RoutedEventArgs e)
+        private void OnContractsHistoryClick(object? sender, RoutedEventArgs e)
         {
-            NavigateTo(typeof(ContractsHistoryView));
+            NavigateTo(typeof(ContractsHistoryViewModel));
         }
 
-        private void OnProductsClick(object sender, RoutedEventArgs e)
+        private void OnProductsClick(object? sender, RoutedEventArgs e)
         {
-            NavigateTo(typeof(ProductsView));
+            NavigateTo(typeof(ProductsViewModel));
         }
     }
-
-    // Placeholder UserControl types (to be created as needed)
-   // public class ContractsHistoryView : UserControl { }
-  //  public class ProductsView : UserControl { }
 }

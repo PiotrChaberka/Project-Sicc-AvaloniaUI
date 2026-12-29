@@ -3,152 +3,184 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             d:DesignWidth="900" d:DesignHeight="600"
+             d:DesignWidth="1040" d:DesignHeight="720"
              x:Class="Project_SICC.Views.ContractorsPageView">
 
-    <UserControl.Styles>
-        <!-- Card style -->
-        <Style Selector="Button.card">
-            <Setter Property="Background" Value="#1E1E1E"/>
-            <Setter Property="BorderBrush" Value="#2D2D2D"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="15"/>
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <ScaleTransform ScaleX="1" ScaleY="1"/>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style Selector="Button.card:pointerover /template/ Border">
-            <Setter Property="Background" Value="#2A2A2A"/>
-        </Style>
-        <Style Selector="Button.card:pointerover">
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <ScaleTransform ScaleX="1.02" ScaleY="1.02"/>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </UserControl.Styles>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="980"
+                    Margin="32,28,32,32"
+                    Spacing="20"
+                    HorizontalAlignment="Stretch">
 
-    <Grid Background="#121212" RowDefinitions="Auto,*,Auto" Margin="20">
+            <!-- Header -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Contractors" Classes="pageTitle"/>
+                    <TextBlock Text="Profiles, contracts, history, and product pricing."
+                               Classes="pageSubtitle"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="DB pending" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                </StackPanel>
+            </Grid>
 
-        <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,25" HorizontalAlignment="Center">
-            <TextBlock Text="Contractors"
-                       FontSize="32"
-                       FontWeight="Bold"
-                       Foreground="White"
-                       Margin="0,0,0,8"
-                       TextAlignment="Center"/>
-            <TextBlock Text="Manage contractors, contracts, history, and related products"
-                       Foreground="#cccccc"
-                       FontSize="14"
-                       TextAlignment="Center"/>
-        </StackPanel>
-
-        <!-- Cards in fixed 2x2 grid -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,50,0,0">
-            <Grid HorizontalAlignment="Center"
-                  ColumnSpacing="20" RowSpacing="15"
-                  MaxWidth="640">  <!-- 2 cards * 300 width + spacing -->
-
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="300"/>
-                    <ColumnDefinition Width="300"/>
-                </Grid.ColumnDefinitions>
-
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="160"/>
-                    <RowDefinition Height="160"/>
-                </Grid.RowDefinitions>
+            <!-- 2x2 Card Grid -->
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
 
                 <!-- Contractor Details -->
-                <Button Classes="card"
+                <Button Classes="navCard"
                         Grid.Row="0" Grid.Column="0"
-                        Width="300" Height="160"
+                        MinHeight="172"
                         Click="OnContractorDetailsClick">
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Contractor Details"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="White"
-                                   Margin="0,0,0,5"
-                                   TextAlignment="Center"/>
-                        <TextBlock Text="View and edit contractor info, contacts, and company data."
-                                   Foreground="#aaaaaa"
-                                   FontSize="13"
-                                   TextWrapping="Wrap"
-                                   TextAlignment="Center"/>
-                    </StackPanel>
-                </Button>
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+                            <Border Classes="iconBox">
+                                <PathIcon Data="{StaticResource ContractorsIcon}"
+                                          Width="18" Height="18"
+                                          Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Grid.Column="2"
+                                       Text="Profiles"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
 
-                <!-- Contracts History -->
-                <Button Classes="card"
-                        Grid.Row="0" Grid.Column="1"
-                        Width="300" Height="160"
-                        Click="OnContractsHistoryClick">
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Contracts History"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="White"
-                                   Margin="0,0,0,5"
-                                   TextAlignment="Center"/>
-                        <TextBlock Text="Review past contracts, durations, and milestones."
-                                   Foreground="#aaaaaa"
-                                   FontSize="13"
-                                   TextWrapping="Wrap"
-                                   TextAlignment="Center"/>
-                    </StackPanel>
+                        <StackPanel Grid.Row="1" Spacing="4">
+                            <TextBlock Text="Contractor Details"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Text="Names, companies, emails, and phone numbers."
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       FontSize="13"
+                                       LineHeight="19"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Open" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <PathIcon Data="{StaticResource ArrowRightIcon}" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"/>
+                        </StackPanel>
+                    </Grid>
                 </Button>
 
                 <!-- Contracts -->
-                <Button Classes="card"
-                        Grid.Row="1" Grid.Column="0"
-                        Width="300" Height="160"
+                <Button Classes="navCard"
+                        Grid.Row="0" Grid.Column="1"
+                        MinHeight="172"
                         Click="OnContractsClick">
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Contracts"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="White"
-                                   Margin="0,0,0,5"
-                                   TextAlignment="Center"/>
-                        <TextBlock Text="Browse active contracts and manage agreements."
-                                   Foreground="#aaaaaa"
-                                   FontSize="13"
-                                   TextWrapping="Wrap"
-                                   TextAlignment="Center"/>
-                    </StackPanel>
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+                            <Border Classes="iconBox">
+                                <PathIcon Data="{StaticResource DocumentIcon}"
+                                          Width="18" Height="18"
+                                          Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Grid.Column="2"
+                                       Text="Active"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <StackPanel Grid.Row="1" Spacing="4">
+                            <TextBlock Text="Contracts"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Text="Ongoing agreements, dates, and values."
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       FontSize="13"
+                                       LineHeight="19"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Open" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <PathIcon Data="{StaticResource ArrowRightIcon}" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"/>
+                        </StackPanel>
+                    </Grid>
+                </Button>
+
+                <!-- Contracts History -->
+                <Button Classes="navCard"
+                        Grid.Row="1" Grid.Column="0"
+                        MinHeight="172"
+                        Click="OnContractsHistoryClick">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+                            <Border Classes="iconBox">
+                                <PathIcon Data="{StaticResource HistoryIcon}"
+                                          Width="18" Height="18"
+                                          Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Grid.Column="2"
+                                       Text="Archive"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <StackPanel Grid.Row="1" Spacing="4">
+                            <TextBlock Text="Contracts History"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Text="Past agreements, filters, and export prep."
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       FontSize="13"
+                                       LineHeight="19"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Open" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <PathIcon Data="{StaticResource ArrowRightIcon}" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"/>
+                        </StackPanel>
+                    </Grid>
                 </Button>
 
                 <!-- Products -->
-                <Button Classes="card"
+                <Button Classes="navCard"
                         Grid.Row="1" Grid.Column="1"
-                        Width="300" Height="160"
+                        MinHeight="172"
                         Click="OnProductsClick">
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Products"
-                                   FontSize="18"
-                                   FontWeight="SemiBold"
-                                   Foreground="White"
-                                   Margin="0,0,0,5"
-                                   TextAlignment="Center"/>
-                        <TextBlock Text="View and manage products linked to contracts."
-                                   Foreground="#aaaaaa"
-                                   FontSize="13"
-                                   TextWrapping="Wrap"
-                                   TextAlignment="Center"/>
-                    </StackPanel>
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+                            <Border Classes="iconBox">
+                                <PathIcon Data="{StaticResource ProductsIcon}"
+                                          Width="18" Height="18"
+                                          Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Grid.Column="2"
+                                       Text="Catalog"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <StackPanel Grid.Row="1" Spacing="4">
+                            <TextBlock Text="Products"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Text="Supplier products, prices, and notes."
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       FontSize="13"
+                                       LineHeight="19"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Open" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <PathIcon Data="{StaticResource ArrowRightIcon}" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"/>
+                        </StackPanel>
+                    </Grid>
                 </Button>
 
             </Grid>
-        </ScrollViewer>
-
-        <!-- Footer -->
-        <Border Grid.Row="2" Background="#1E1E1E" Height="20"/>
-    </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

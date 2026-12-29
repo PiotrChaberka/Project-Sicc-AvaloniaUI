@@ -1,28 +1,107 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Microsoft.EntityFrameworkCore;
 using Project_SICC.Data;
 using System;
 using System.Globalization;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Project_SICC.Views
 {
     public partial class ClientsPageView : UserControl
     {
-        private int? currentSelectedId = null;
+        private enum MessageKind
+        {
+            Info,
+            Success,
+            Warning,
+            Error
+        }
+
+        private int? _currentSelectedId = null;
 
         public ClientsPageView()
         {
             InitializeComponent();
 
             EditPanel.IsVisible = false;
+            DeleteConfirmBar.IsVisible = false;
+            Add_Revenue.TextChanged += Add_Revenue_TextChanged;
             Edit_Revenue.TextChanged += Edit_Revenue_TextChanged;
+        }
+
+        private static bool TryParseDecimalFlexible(string? input, out decimal value)
+        {
+            value = 0;
+            if (string.IsNullOrWhiteSpace(input)) return false;
+
+            var trimmed = input.Trim();
+            if (decimal.TryParse(trimmed, NumberStyles.Number, CultureInfo.InvariantCulture, out value))
+                return true;
+
+            if (decimal.TryParse(trimmed, NumberStyles.Number, CultureInfo.GetCultureInfo("pl-PL"), out value))
+                return true;
+
+            return decimal.TryParse(trimmed, NumberStyles.Any, CultureInfo.CurrentCulture, out value);
+        }
+
+        private static string GetInitials(string name, string surname)
+        {
+            var a = string.IsNullOrWhiteSpace(name) ? "" : char.ToUpperInvariant(name.Trim()[0]).ToString();
+            var b = string.IsNullOrWhiteSpace(surname) ? "" : char.ToUpperInvariant(surname.Trim()[0]).ToString();
+            var initials = a + b;
+            return string.IsNullOrEmpty(initials) ? "CL" : initials;
+        }
+
+        private void Add_Revenue_TextChanged(object? sender, TextChangedEventArgs e)
+        {
+            var raw = Add_Revenue.Text;
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                Add_TaxPreview.Text = "$0.00";
+                Add_TaxPreview.Foreground = FindBrush("TextSecondaryBrush");
+                return;
+            }
+
+            if (TryParseDecimalFlexible(raw, out var revenue) && revenue >= 0)
+            {
+                var tax = Math.Round(revenue * 0.19m, 2);
+                Add_TaxPreview.Text = $"${tax:F2}";
+                Add_TaxPreview.Foreground = FindBrush("SuccessBrush");
+            }
+            else
+            {
+                Add_TaxPreview.Text = "Invalid";
+                Add_TaxPreview.Foreground = FindBrush("DangerBrush");
+            }
+        }
+
+        private void Edit_Revenue_TextChanged(object? sender, TextChangedEventArgs e)
+        {
+            UpdateEditTax();
+        }
+
+        private void UpdateEditTax()
+        {
+            if (TryParseDecimalFlexible(Edit_Revenue.Text, out var revenue) && revenue >= 0)
+            {
+                var tax = Math.Round(revenue * 0.19m, 2);
+                Edit_Tax.Text = $"${tax:F2}";
+                Edit_Tax.Foreground = FindBrush("SuccessBrush");
+            }
+            else
+            {
+                Edit_Tax.Text = "Invalid";
+                Edit_Tax.Foreground = FindBrush("DangerBrush");
+            }
         }
 
         private async void OnAddClientClick(object? sender, RoutedEventArgs e)
         {
+            AddClientButton.IsEnabled = false;
+            AddClientButtonText.Text = "Saving...";
             try
             {
                 string name = Add_Name.Text?.Trim() ?? "";
@@ -34,34 +113,37 @@ namespace Project_SICC.Views
 
                 if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(surname) ||
                     string.IsNullOrWhiteSpace(pesel) || string.IsNullOrWhiteSpace(address) ||
-                    string.IsNullOrWhiteSpace(companyType) ||
-                    !decimal.TryParse(revenueStr, NumberStyles.Any, CultureInfo.InvariantCulture, out var revenue))
+                    string.IsNullOrWhiteSpace(companyType))
                 {
-                    ShowMessage("Please fill all fields correctly. Revenue must be a valid number.");
+                    ShowMessage("Fill in all required fields.", MessageKind.Warning);
+                    return;
+                }
+
+                if (!TryParseDecimalFlexible(revenueStr, out var revenue))
+                {
+                    ShowMessage("Revenue must be a valid number.", MessageKind.Warning);
                     return;
                 }
 
                 if (revenue < 0)
                 {
-                    ShowMessage("Revenue cannot be negative.");
+                    ShowMessage("Revenue cannot be negative.", MessageKind.Warning);
                     return;
                 }
 
                 decimal tax = Math.Round(revenue * 0.19m, 2);
 
                 using var db = new AppDbContext();
-                
-                // Check if client with this PESEL already exists (PESEL should be unique)
+
                 var existingClient = await db.Clients.FirstOrDefaultAsync(c => c.PESEL == pesel);
                 if (existingClient != null)
                 {
-                    ShowMessage($"Client with PESEL '{pesel}' already exists.");
+                    ShowMessage($"PESEL '{pesel}' already exists (ID #{existingClient.Id}).", MessageKind.Warning);
                     return;
                 }
 
                 var client = new Client
                 {
-                    // Id will be auto-generated by the database
                     Name = name,
                     Surname = surname,
                     PESEL = pesel,
@@ -70,81 +152,159 @@ namespace Project_SICC.Views
                     Revenue = revenue,
                     Tax = tax
                 };
-                
+
                 db.Clients.Add(client);
                 await db.SaveChangesAsync();
 
-                ShowMessage($"Client {name} {surname} added successfully with ID: {client.Id}");
+                ShowMessage($"Added {name} {surname} (ID #{client.Id}).", MessageKind.Success);
                 ClearAddForm();
             }
             catch (Exception ex)
             {
-                ShowMessage($"Error adding client: {ex.Message}");
+                ShowMessage($"Could not add client: {ex.Message}", MessageKind.Error);
+            }
+            finally
+            {
+                AddClientButton.IsEnabled = true;
+                AddClientButtonText.Text = "Add Client";
+            }
+        }
+
+        private void OnClearAddFormClick(object? sender, RoutedEventArgs e)
+        {
+            ClearAddForm();
+            StatusBanner.IsVisible = false;
+        }
+
+        private void OnSearchModeChanged(object? sender, RoutedEventArgs e)
+        {
+            if (Search_Id is null || SearchMode_Id is null) return;
+
+            bool byId = SearchMode_Id.IsChecked == true;
+            Search_Id.Watermark = byId ? "Enter numeric Client ID" : "Enter 11-digit PESEL";
+            Search_Id.MaxLength = byId ? 10 : 11;
+            Search_Id.Text = "";
+        }
+
+        private void OnSearchKeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                OnSearchClientClick(sender, e);
             }
         }
 
         private async void OnSearchClientClick(object? sender, RoutedEventArgs e)
         {
+            SearchButton.IsEnabled = false;
             try
             {
                 string searchInput = Search_Id.Text?.Trim() ?? "";
+                bool searchById = SearchMode_Id.IsChecked == true;
+
                 if (string.IsNullOrWhiteSpace(searchInput))
                 {
-                    ShowMessage("Please enter an ID or PESEL to search.");
+                    ShowMessage(
+                        searchById ? "Enter a Client ID to search." : "Enter a PESEL number to search.",
+                        MessageKind.Warning);
                     return;
                 }
 
-                using var db = new AppDbContext();
-                Client? client = null;
+                Client? client;
+                string notFoundMessage;
 
-                // Try to parse as ID first, then search by PESEL if that fails
-                if (int.TryParse(searchInput, out int searchId))
+                if (searchById)
                 {
+                    if (!int.TryParse(searchInput, NumberStyles.Integer, CultureInfo.InvariantCulture, out int searchId) || searchId <= 0)
+                    {
+                        ShowMessage("Client ID must be a positive whole number.", MessageKind.Warning);
+                        return;
+                    }
+
+                    using var db = new AppDbContext();
                     client = await db.Clients.FindAsync(searchId);
+                    notFoundMessage = $"No client found with ID #{searchId}.";
                 }
-                
-                // If not found by ID, try searching by PESEL
-                if (client == null)
+                else
                 {
+                    if (!System.Linq.Enumerable.All(searchInput, char.IsDigit))
+                    {
+                        ShowMessage("PESEL must contain digits only.", MessageKind.Warning);
+                        return;
+                    }
+
+                    using var db = new AppDbContext();
                     client = await db.Clients.FirstOrDefaultAsync(c => c.PESEL == searchInput);
+                    notFoundMessage = $"No client found with PESEL '{searchInput}'.";
                 }
 
                 if (client != null)
                 {
-                    currentSelectedId = client.Id;
-
-                    Display_Id.Text = client.Id.ToString();
-                    Display_Name.Text = client.Name;
-                    Display_Surname.Text = client.Surname;
-                    Display_PESEL.Text = client.PESEL;
-                    Display_Address.Text = client.Address;
-                    Display_CompanyType.Text = client.CompanyType;
-                    Display_Revenue.Text = client.Revenue.ToString("F2", CultureInfo.InvariantCulture);
-                    Display_Tax.Text = $"Estimated Tax (19%): ${client.Tax:F2}";
-
+                    PopulateClientDisplay(client);
+                    Search_EmptyState.IsVisible = false;
                     Search_ResultPanel.IsVisible = true;
                     EditPanel.IsVisible = false;
+                    DeleteConfirmBar.IsVisible = false;
+                    StatusBanner.IsVisible = false;
                 }
                 else
                 {
                     Search_ResultPanel.IsVisible = false;
+                    Search_EmptyState.IsVisible = true;
                     EditPanel.IsVisible = false;
-                    ShowMessage($"Client with ID/PESEL '{searchInput}' not found.");
-                    currentSelectedId = null;
+                    DeleteConfirmBar.IsVisible = false;
+                    _currentSelectedId = null;
+                    ShowMessage(notFoundMessage, MessageKind.Warning);
                 }
             }
             catch (Exception ex)
             {
-                ShowMessage($"Error searching for client: {ex.Message}");
+                ShowMessage($"Search failed: {ex.Message}", MessageKind.Error);
                 Search_ResultPanel.IsVisible = false;
+                Search_EmptyState.IsVisible = true;
                 EditPanel.IsVisible = false;
-                currentSelectedId = null;
+                DeleteConfirmBar.IsVisible = false;
+                _currentSelectedId = null;
             }
+            finally
+            {
+                SearchButton.IsEnabled = true;
+            }
+        }
+
+        private void PopulateClientDisplay(Client client)
+        {
+            _currentSelectedId = client.Id;
+
+            Display_Initials.Text = GetInitials(client.Name, client.Surname);
+            Display_FullName.Text = $"{client.Name} {client.Surname}";
+            Display_CompanyTypeHeader.Text = client.CompanyType;
+            Display_IdBadge.Text = $"#{client.Id}";
+
+            Display_Id.Text = client.Id.ToString();
+            Display_Name.Text = client.Name;
+            Display_Surname.Text = client.Surname;
+            Display_PESEL.Text = client.PESEL;
+            Display_Address.Text = client.Address;
+            Display_CompanyType.Text = client.CompanyType;
+            Display_Revenue.Text = $"${client.Revenue:F2}";
+            Display_Tax.Text = $"${client.Tax:F2}";
+        }
+
+        private void OnClearSearchClick(object? sender, RoutedEventArgs e)
+        {
+            _currentSelectedId = null;
+            Search_Id.Text = "";
+            Search_ResultPanel.IsVisible = false;
+            Search_EmptyState.IsVisible = true;
+            EditPanel.IsVisible = false;
+            DeleteConfirmBar.IsVisible = false;
         }
 
         private void OnEditButtonClick(object? sender, RoutedEventArgs e)
         {
-            if (!currentSelectedId.HasValue) return;
+            if (!_currentSelectedId.HasValue) return;
 
             Edit_Id.Text = Display_Id.Text;
             Edit_Name.Text = Display_Name.Text;
@@ -152,50 +312,33 @@ namespace Project_SICC.Views
             Edit_PESEL.Text = Display_PESEL.Text;
             Edit_Address.Text = Display_Address.Text;
             Edit_CompanyType.Text = Display_CompanyType.Text;
-            Edit_Revenue.Text = Display_Revenue.Text;
+            Edit_Revenue.Text = Display_Revenue.Text?.TrimStart('$') ?? "";
             UpdateEditTax();
 
+            DeleteConfirmBar.IsVisible = false;
             EditPanel.IsVisible = true;
-        }
-
-        private void Edit_Revenue_TextChanged(object? sender, Avalonia.Controls.TextChangedEventArgs e)
-        {
-            UpdateEditTax();
-        }
-
-        private void UpdateEditTax()
-        {
-            if (decimal.TryParse(Edit_Revenue.Text?.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var revenue))
-            {
-                var tax = Math.Round(revenue * 0.19m, 2);
-                Edit_Tax.Text = $"${tax:F2}";
-            }
-            else
-            {
-                Edit_Tax.Text = "Invalid";
-            }
         }
 
         private async void OnSaveClientClick(object? sender, RoutedEventArgs e)
         {
+            SaveClientButton.IsEnabled = false;
             try
             {
-                if (!currentSelectedId.HasValue) 
+                if (!_currentSelectedId.HasValue)
                 {
-                    ShowMessage("No client selected for editing.");
+                    ShowMessage("No client selected.", MessageKind.Warning);
                     return;
                 }
 
                 using var db = new AppDbContext();
-                var client = await db.Clients.FindAsync(currentSelectedId.Value);
+                var client = await db.Clients.FindAsync(_currentSelectedId.Value);
 
                 if (client == null)
                 {
-                    ShowMessage("Client not found. It may have been deleted.");
+                    ShowMessage("Client not found.", MessageKind.Error);
                     return;
                 }
 
-                // Validate input fields
                 string name = Edit_Name.Text?.Trim() ?? "";
                 string surname = Edit_Surname.Text?.Trim() ?? "";
                 string pesel = Edit_PESEL.Text?.Trim() ?? "";
@@ -205,31 +348,28 @@ namespace Project_SICC.Views
 
                 if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(surname) ||
                     string.IsNullOrWhiteSpace(pesel) || string.IsNullOrWhiteSpace(address) ||
-                    string.IsNullOrWhiteSpace(companyType) ||
-                    !decimal.TryParse(revenueStr, NumberStyles.Any, CultureInfo.InvariantCulture, out var revenue))
+                    string.IsNullOrWhiteSpace(companyType))
                 {
-                    ShowMessage("Please fill all fields correctly. Revenue must be a valid number.");
+                    ShowMessage("Fill in all required fields.", MessageKind.Warning);
                     return;
                 }
 
-                if (revenue < 0)
+                if (!TryParseDecimalFlexible(revenueStr, out var revenue) || revenue < 0)
                 {
-                    ShowMessage("Revenue cannot be negative.");
+                    ShowMessage("Revenue must be a valid non-negative number.", MessageKind.Warning);
                     return;
                 }
 
-                // Check if PESEL is being changed to one that already exists
                 if (client.PESEL != pesel)
                 {
-                    var existingClient = await db.Clients.FirstOrDefaultAsync(c => c.PESEL == pesel && c.Id != currentSelectedId.Value);
+                    var existingClient = await db.Clients.FirstOrDefaultAsync(c => c.PESEL == pesel && c.Id != _currentSelectedId.Value);
                     if (existingClient != null)
                     {
-                        ShowMessage($"Another client with PESEL '{pesel}' already exists.");
+                        ShowMessage($"PESEL '{pesel}' already belongs to ID #{existingClient.Id}.", MessageKind.Warning);
                         return;
                     }
                 }
 
-                // Update client properties
                 client.Name = name;
                 client.Surname = surname;
                 client.PESEL = pesel;
@@ -240,75 +380,126 @@ namespace Project_SICC.Views
 
                 await db.SaveChangesAsync();
 
-                ShowMessage("Client updated successfully.");
-
-                // Update display
-                Display_Name.Text = client.Name;
-                Display_Surname.Text = client.Surname;
-                Display_PESEL.Text = client.PESEL;
-                Display_Address.Text = client.Address;
-                Display_CompanyType.Text = client.CompanyType;
-                Display_Revenue.Text = client.Revenue.ToString("F2", CultureInfo.InvariantCulture);
-                Display_Tax.Text = $"Estimated Tax (19%): ${client.Tax:F2}";
-
+                PopulateClientDisplay(client);
                 EditPanel.IsVisible = false;
+                DeleteConfirmBar.IsVisible = false;
+                ShowMessage($"Updated {client.Name} {client.Surname} (ID #{client.Id}).", MessageKind.Success);
             }
             catch (Exception ex)
             {
-                ShowMessage($"Error updating client: {ex.Message}");
+                ShowMessage($"Update failed: {ex.Message}", MessageKind.Error);
+            }
+            finally
+            {
+                SaveClientButton.IsEnabled = true;
             }
         }
 
-        private async void OnDeleteClientClick(object? sender, RoutedEventArgs e)
+        private void OnDeleteClientClick(object? sender, RoutedEventArgs e)
         {
+            if (!_currentSelectedId.HasValue)
+            {
+                ShowMessage("No client selected.", MessageKind.Warning);
+                return;
+            }
+
+            DeleteConfirmBar.IsVisible = true;
+        }
+
+        private void OnCancelDeleteClick(object? sender, RoutedEventArgs e)
+        {
+            DeleteConfirmBar.IsVisible = false;
+        }
+
+        private async void OnConfirmDeleteClientClick(object? sender, RoutedEventArgs e)
+        {
+            ConfirmDeleteButton.IsEnabled = false;
             try
             {
-                if (!currentSelectedId.HasValue)
+                if (!_currentSelectedId.HasValue)
                 {
-                    ShowMessage("No client selected for deletion.");
+                    ShowMessage("No client selected.", MessageKind.Warning);
                     return;
                 }
 
                 using var db = new AppDbContext();
-                var client = await db.Clients.FindAsync(currentSelectedId.Value);
+                var client = await db.Clients.FindAsync(_currentSelectedId.Value);
 
                 if (client != null)
                 {
                     db.Clients.Remove(client);
                     await db.SaveChangesAsync();
 
-                    ShowMessage($"Client {client.Name} {client.Surname} (ID: {client.Id}) deleted successfully.");
-                    
-                    // Clear UI
-                    currentSelectedId = null;
+                    ShowMessage($"Deleted {client.Name} {client.Surname} (ID #{client.Id}).", MessageKind.Success);
+
+                    _currentSelectedId = null;
                     Search_ResultPanel.IsVisible = false;
+                    Search_EmptyState.IsVisible = true;
                     EditPanel.IsVisible = false;
+                    DeleteConfirmBar.IsVisible = false;
                     Search_Id.Text = "";
                 }
                 else
                 {
-                    ShowMessage("Client not found. It may have already been deleted.");
+                    ShowMessage("Client not found.", MessageKind.Error);
                 }
             }
             catch (Exception ex)
             {
-                ShowMessage($"Error deleting client: {ex.Message}");
+                ShowMessage($"Delete failed: {ex.Message}", MessageKind.Error);
+            }
+            finally
+            {
+                ConfirmDeleteButton.IsEnabled = true;
             }
         }
 
         private void OnCancelEditClick(object? sender, RoutedEventArgs e)
         {
+            DeleteConfirmBar.IsVisible = false;
             EditPanel.IsVisible = false;
         }
 
-        private void ShowMessage(string message)
+        private void OnDismissStatusClick(object? sender, RoutedEventArgs e)
         {
-            // For now, using Console.WriteLine
-            // You might want to replace this with a proper message dialog
-            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
-            
-            // TODO: Consider implementing a proper message display system
-            // such as a StatusBar, MessageBox, or Toast notification
+            StatusBanner.IsVisible = false;
+        }
+
+        private void ShowMessage(string message, MessageKind kind)
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] [{kind}] {message}");
+
+            StatusText.Text = message;
+            StatusTime.Text = DateTime.Now.ToString("HH:mm:ss");
+
+            var (bgKey, borderKey, fgKey, iconKey) = kind switch
+            {
+                MessageKind.Success => ("SuccessSoftBrush", "SuccessBorderBrush", "SuccessBrush", "CheckIcon"),
+                MessageKind.Warning => ("WarningSoftBrush", "WarningBorderBrush", "WarningBrush", "AlertIcon"),
+                MessageKind.Error => ("DangerSoftBrush", "DangerBorderBrush", "DangerBrush", "AlertIcon"),
+                _ => ("BgElevatedBrush", "BorderStrongBrush", "TextSecondaryBrush", "InfoIcon")
+            };
+
+            StatusBanner.Background = FindBrush(bgKey);
+            StatusBanner.BorderBrush = FindBrush(borderKey);
+            StatusIcon.Foreground = FindBrush(fgKey);
+
+            if (Application.Current?.TryFindResource(iconKey, out var iconRes) == true &&
+                iconRes is StreamGeometry geometry)
+            {
+                StatusIcon.Data = geometry;
+            }
+
+            StatusBanner.IsVisible = true;
+        }
+
+        private static IBrush? FindBrush(string key)
+        {
+            if (Application.Current?.TryFindResource(key, out var res) == true && res is IBrush brush)
+            {
+                return brush;
+            }
+            return null;
         }
 
         private void ClearAddForm()
@@ -319,6 +510,8 @@ namespace Project_SICC.Views
             Add_Address.Text = "";
             Add_CompanyType.Text = "";
             Add_Revenue.Text = "";
+            Add_TaxPreview.Text = "$0.00";
+            Add_TaxPreview.Foreground = FindBrush("TextSecondaryBrush");
         }
     }
 }

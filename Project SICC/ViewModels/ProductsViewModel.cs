@@ -1,6 +1,6 @@
 ﻿namespace Project_SICC.ViewModels;
 
-public class ProductsViewModel
+public class ProductsViewModel : ViewModelBase
 {
-    
+
 }

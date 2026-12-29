@@ -1,332 +1,468 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="760"
              x:Class="Project_SICC.Views.ClientsPageView">
-    
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-        <Grid RowDefinitions="Auto, Auto, *" ColumnDefinitions="1*, 1*" 
-              Margin="10" RowSpacing="5" ColumnSpacing="10" 
-              Background="#1c1c1c" MinWidth="800">
 
-            <!-- Add Client Panel (Upper Left) -->
-            <Border Grid.Row="0" Grid.Column="0" 
-                    Background="#1e1e1e" 
-                    BorderBrush="#2d2d2d" 
-                    BorderThickness="1" 
-                    CornerRadius="5" 
-                    Padding="10">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Add New Client" 
-                               FontWeight="Bold" 
-                               FontSize="16" 
-                               Foreground="#ffffff" 
-                               HorizontalAlignment="Center"/>
-                    
-                    <TextBox x:Name="Add_Name" 
-                             Watermark="First Name" 
-                             Background="#1c1c1c" 
-                             Foreground="#ffffff" 
-                             BorderBrush="#2d2d2d"
-                             Padding="8"/>
-                    
-                    <TextBox x:Name="Add_Surname" 
-                             Watermark="Last Name" 
-                             Background="#1c1c1c" 
-                             Foreground="#ffffff" 
-                             BorderBrush="#2d2d2d"
-                             Padding="8"/>
-                    
-                    <TextBox x:Name="Add_PESEL" 
-                             Watermark="PESEL Number" 
-                             Background="#1c1c1c" 
-                             Foreground="#ffffff" 
-                             BorderBrush="#2d2d2d"
-                             Padding="8"/>
-                    
-                    <TextBox x:Name="Add_Address" 
-                             Watermark="Address" 
-                             Background="#1c1c1c" 
-                             Foreground="#ffffff" 
-                             BorderBrush="#2d2d2d"
-                             Padding="8"/>
-                    
-                    <TextBox x:Name="Add_CompanyType" 
-                             Watermark="Company Type (e.g., LLC, Corporation)" 
-                             Background="#1c1c1c" 
-                             Foreground="#ffffff" 
-                             BorderBrush="#2d2d2d"
-                             Padding="8"/>
-                    
-                    <TextBox x:Name="Add_Revenue" 
-                             Watermark="Yearly Revenue (USD)" 
-                             Background="#1c1c1c" 
-                             Foreground="#ffffff" 
-                             BorderBrush="#2d2d2d"
-                             Padding="8"/>
-                    
-                    <Button Content="Add Client" 
-                            Click="OnAddClientClick" 
-                            Background="#2d2d2d" 
-                            Foreground="#ffffff" 
-                            Padding="10,8"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="1120"
+                    Margin="32,28,32,32"
+                    Spacing="20"
+                    HorizontalAlignment="Stretch">
+
+            <!-- Page Header -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Clients" Classes="pageTitle"/>
+                    <TextBlock Text="Add, search by ID or PESEL, edit, and calculate 19% tax."
+                               Classes="pageSubtitle"/>
                 </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="Connected" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Status Banner -->
+            <Border x:Name="StatusBanner"
+                    IsVisible="False"
+                    CornerRadius="6"
+                    BorderThickness="1"
+                    Padding="14,10">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                    <PathIcon x:Name="StatusIcon"
+                              Grid.Column="0"
+                              Width="15" Height="15"
+                              VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusText"
+                               Grid.Column="1"
+                               FontSize="13"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusTime"
+                               Grid.Column="2"
+                               FontSize="11.5"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               VerticalAlignment="Center"/>
+                    <Button Grid.Column="3"
+                            Classes="ghost"
+                            Click="OnDismissStatusClick"
+                            Padding="4"
+                            ToolTip.Tip="Dismiss">
+                        <PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12"/>
+                    </Button>
+                </Grid>
             </Border>
 
-            <!-- Search Client Panel (Upper Right) -->
-            <Border Grid.Row="0" Grid.Column="1" 
-                    Background="#1e1e1e" 
-                    BorderBrush="#2d2d2d" 
-                    BorderThickness="1" 
-                    CornerRadius="5" 
-                    Padding="10">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Search Client by ID" 
-                               FontWeight="Bold" 
-                               FontSize="16" 
-                               Foreground="#ffffff" 
-                               HorizontalAlignment="Center"/>
-                    
-                    <TextBox x:Name="Search_Id" 
-                             Watermark="Enter Client ID or PESEL" 
-                             Background="#1c1c1c" 
-                             Foreground="#ffffff" 
-                             BorderBrush="#2d2d2d"
-                             Padding="8"/>
-                    
-                    <Button Content="Search" 
-                            Click="OnSearchClientClick" 
-                            Background="#2d2d2d" 
-                            Foreground="#ffffff" 
-                            Padding="10,8"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center"/>
+            <!-- Two-Column Workspace -->
+            <Grid ColumnDefinitions="1.06*, 0.94*" ColumnSpacing="16">
 
-                    <!-- Search Result Panel -->
-                    <Border x:Name="Search_ResultPanel" 
-                            IsVisible="False" 
-                            Background="#252525" 
-                            BorderBrush="#2d2d2d" 
-                            BorderThickness="1" 
-                            CornerRadius="3" 
-                            Padding="10" 
-                            Margin="0,10,0,0">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="Client Information" 
-                                       FontWeight="Bold" 
-                                       FontSize="14" 
-                                       Foreground="#ffffff"
-                                       HorizontalAlignment="Center"/>
+                <!-- Add New Client Card -->
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border Classes="iconBox">
+                                <PathIcon Data="{StaticResource UserPlusIcon}"
+                                          Width="16" Height="16"
+                                          Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="Add Client" Classes="sectionTitle"/>
+                                <TextBlock Text="ID is generated automatically." Classes="caption"/>
+                            </StackPanel>
+                        </StackPanel>
 
-                            <Grid ColumnDefinitions="Auto, *" RowSpacing="5" ColumnSpacing="10">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition />
-                                    <RowDefinition />
-                                    <RowDefinition />
-                                    <RowDefinition />
-                                    <RowDefinition />
-                                    <RowDefinition />
-                                    <RowDefinition />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Grid.Column="0" Text="ID:" 
-                                           FontWeight="SemiBold" Foreground="#cccccc"/>
-                                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="Display_Id" 
-                                           Foreground="#ffffff" TextWrapping="Wrap"/>
-                                
-                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Name:" 
-                                           FontWeight="SemiBold" Foreground="#cccccc"/>
-                                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="Display_Name" 
-                                           Foreground="#ffffff" TextWrapping="Wrap"/>
-                                
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Surname:" 
-                                           FontWeight="SemiBold" Foreground="#cccccc"/>
-                                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="Display_Surname" 
-                                           Foreground="#ffffff" TextWrapping="Wrap"/>
-                                
-                                <TextBlock Grid.Row="3" Grid.Column="0" Text="PESEL:" 
-                                           FontWeight="SemiBold" Foreground="#cccccc"/>
-                                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="Display_PESEL" 
-                                           Foreground="#ffffff" TextWrapping="Wrap"/>
-                                
-                                <TextBlock Grid.Row="4" Grid.Column="0" Text="Address:" 
-                                           FontWeight="SemiBold" Foreground="#cccccc"/>
-                                <TextBlock Grid.Row="4" Grid.Column="1" x:Name="Display_Address" 
-                                           Foreground="#ffffff" TextWrapping="Wrap"/>
-                                
-                                <TextBlock Grid.Row="5" Grid.Column="0" Text="Company:" 
-                                           FontWeight="SemiBold" Foreground="#cccccc"/>
-                                <TextBlock Grid.Row="5" Grid.Column="1" x:Name="Display_CompanyType" 
-                                           Foreground="#ffffff" TextWrapping="Wrap"/>
-                                
-                                <TextBlock Grid.Row="6" Grid.Column="0" Text="Revenue:" 
-                                           FontWeight="SemiBold" Foreground="#cccccc"/>
-                                <TextBlock Grid.Row="6" Grid.Column="1" x:Name="Display_Revenue" 
-                                           Foreground="#ffffff" TextWrapping="Wrap"/>
+                        <Border Classes="divider"/>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="First Name *" Classes="fieldLabel"/>
+                                <TextBox x:Name="Add_Name" Classes="input" Watermark="Jan"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="Last Name *" Classes="fieldLabel"/>
+                                <TextBox x:Name="Add_Surname" Classes="input" Watermark="Kowalski"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="5">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="PESEL *" Classes="fieldLabel"/>
+                                <TextBlock Grid.Column="1" Text="11 digits" Classes="caption"/>
                             </Grid>
-                            
-                            <TextBlock x:Name="Display_Tax" 
-                                       FontWeight="Bold" 
-                                       Foreground="#ffffff" 
-                                       HorizontalAlignment="Center"
-                                       Margin="0,5,0,10"/>
-
-                            <Button x:Name="EditButton" 
-                                    Content="Edit Client" 
-                                    Click="OnEditButtonClick" 
-                                    Background="#2d2d2d" 
-                                    Foreground="#ffffff" 
-                                    Padding="10,8"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </Border>
-
-            <!-- Edit Client Panel (Bottom, spans both columns) -->
-            <Border Grid.Row="1" Grid.ColumnSpan="2" Grid.Column="0" 
-                    x:Name="EditPanel" 
-                    IsVisible="False" 
-                    Background="#1e1e1e" 
-                    BorderBrush="#2d2d2d" 
-                    BorderThickness="1" 
-                    CornerRadius="5" 
-                    Padding="10" 
-                    Margin="0,5,0,0">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="Edit Client Information" 
-                               FontWeight="Bold" 
-                               FontSize="16" 
-                               Foreground="#ffffff" 
-                               HorizontalAlignment="Center"/>
-
-                    <!-- First Row of Edit Fields -->
-                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <StackPanel Width="180" Spacing="5" Margin="5">
-                            <TextBlock Text="Client ID (Auto-Generated)" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="#cccccc"/>
-                            <TextBox x:Name="Edit_Id" 
-                                     IsReadOnly="True" 
-                                     Background="#2a2a2a" 
-                                     Foreground="#888888" 
-                                     BorderBrush="#2d2d2d"
-                                     Padding="8"/>
+                            <TextBox x:Name="Add_PESEL" Classes="input" MaxLength="11" Watermark="00000000000"/>
                         </StackPanel>
 
-                        <StackPanel Width="180" Spacing="5" Margin="5">
-                            <TextBlock Text="First Name" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="#cccccc"/>
-                            <TextBox x:Name="Edit_Name" 
-                                     Background="#1c1c1c" 
-                                     Foreground="#ffffff" 
-                                     BorderBrush="#2d2d2d"
-                                     Padding="8"/>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Address *" Classes="fieldLabel"/>
+                            <TextBox x:Name="Add_Address" Classes="input" Watermark="Street, postal code, city"/>
                         </StackPanel>
 
-                        <StackPanel Width="180" Spacing="5" Margin="5">
-                            <TextBlock Text="Last Name" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="#cccccc"/>
-                            <TextBox x:Name="Edit_Surname" 
-                                     Background="#1c1c1c" 
-                                     Foreground="#ffffff" 
-                                     BorderBrush="#2d2d2d"
-                                     Padding="8"/>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Company Type *" Classes="fieldLabel"/>
+                            <TextBox x:Name="Add_CompanyType" Classes="input" Watermark="LLC, JDG, Sp. z o.o."/>
                         </StackPanel>
 
-                        <StackPanel Width="180" Spacing="5" Margin="5">
-                            <TextBlock Text="PESEL Number" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="#cccccc"/>
-                            <TextBox x:Name="Edit_PESEL" 
-                                     Background="#1c1c1c" 
-                                     Foreground="#ffffff" 
-                                     BorderBrush="#2d2d2d"
-                                     Padding="8"/>
-                        </StackPanel>
-                    </WrapPanel>
+                        <Grid ColumnDefinitions="1.3*, 0.9*" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="Yearly Revenue (USD) *" Classes="fieldLabel"/>
+                                <TextBox x:Name="Add_Revenue" Classes="input" Watermark="50000.00"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="Tax (19%)" Classes="fieldLabel"/>
+                                <Border Background="{StaticResource BgElevatedBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="5"
+                                        MinHeight="36"
+                                        Padding="12,0">
+                                    <TextBlock x:Name="Add_TaxPreview"
+                                               Text="$0.00"
+                                               FontSize="13.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
 
-                    <!-- Second Row of Edit Fields -->
-                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <StackPanel Width="180" Spacing="5" Margin="5">
-                            <TextBlock Text="Address" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="#cccccc"/>
-                            <TextBox x:Name="Edit_Address" 
-                                     Background="#1c1c1c" 
-                                     Foreground="#ffffff" 
-                                     BorderBrush="#2d2d2d"
-                                     Padding="8"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,4,0,0">
+                            <Button x:Name="AddClientButton"
+                                    Grid.Column="0"
+                                    Classes="primary"
+                                    Click="OnAddClientClick"
+                                    HorizontalAlignment="Stretch">
+                                <TextBlock x:Name="AddClientButtonText" Text="Add Client"/>
+                            </Button>
+                            <Button Grid.Column="1"
+                                    Classes="secondary"
+                                    Content="Clear"
+                                    Click="OnClearAddFormClick"
+                                    MinWidth="84"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Search & Client Profile Card -->
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border Classes="iconBox">
+                                <PathIcon Data="{StaticResource SearchIcon}"
+                                          Width="16" Height="16"
+                                          Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="Find Client" Classes="sectionTitle"/>
+                                <TextBlock Text="Choose lookup by ID or PESEL." Classes="caption"/>
+                            </StackPanel>
                         </StackPanel>
 
-                        <StackPanel Width="180" Spacing="5" Margin="5">
-                            <TextBlock Text="Company Type" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="#cccccc"/>
-                            <TextBox x:Name="Edit_CompanyType" 
-                                     Background="#1c1c1c" 
-                                     Foreground="#ffffff" 
-                                     BorderBrush="#2d2d2d"
-                                     Padding="8"/>
-                        </StackPanel>
+                        <Border Classes="divider"/>
 
-                        <StackPanel Width="180" Spacing="5" Margin="5">
-                            <TextBlock Text="Yearly Revenue" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="#cccccc"/>
-                            <TextBox x:Name="Edit_Revenue" 
-                                     Background="#1c1c1c" 
-                                     Foreground="#ffffff" 
-                                     BorderBrush="#2d2d2d"
-                                     Padding="8"/>
-                        </StackPanel>
+                        <!-- Search Mode Toggle (prevents ID/PESEL collisions) -->
+                        <Border Background="{StaticResource BgInputBrush}"
+                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="3">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="3">
+                                <RadioButton x:Name="SearchMode_Id"
+                                             Grid.Column="0"
+                                             Classes="seg"
+                                             GroupName="ClientSearchMode"
+                                             Content="By ID"
+                                             IsChecked="True"
+                                             IsCheckedChanged="OnSearchModeChanged"/>
+                                <RadioButton x:Name="SearchMode_Pesel"
+                                             Grid.Column="1"
+                                             Classes="seg"
+                                             GroupName="ClientSearchMode"
+                                             Content="By PESEL"
+                                             IsCheckedChanged="OnSearchModeChanged"/>
+                            </Grid>
+                        </Border>
 
-                        <StackPanel Width="180" Spacing="5" Margin="5">
-                            <TextBlock Text="Estimated Tax (19%)" 
-                                       FontWeight="SemiBold" 
-                                       Foreground="#cccccc"/>
-                            <Border Background="#2a2a2a" 
-                                    BorderBrush="#2d2d2d" 
-                                    BorderThickness="1" 
-                                    CornerRadius="3" 
-                                    Padding="8">
-                                <TextBlock x:Name="Edit_Tax" 
-                                           Foreground="#ffffff" 
-                                           FontWeight="SemiBold"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <TextBox x:Name="Search_Id"
+                                     Grid.Column="0"
+                                     Classes="input"
+                                     MaxLength="10"
+                                     KeyDown="OnSearchKeyDown"
+                                     Watermark="Enter numeric Client ID"/>
+                            <Button x:Name="SearchButton"
+                                    Grid.Column="1"
+                                    Classes="primary"
+                                    Content="Search"
+                                    Click="OnSearchClientClick"
+                                    MinWidth="88"/>
+                        </Grid>
+
+                        <!-- Empty State -->
+                        <Border x:Name="Search_EmptyState"
+                                Background="{StaticResource BgInputBrush}"
+                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="24,48"
+                                Margin="0,4,0,0">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <PathIcon Data="{StaticResource SearchIcon}"
+                                          Width="20" Height="20"
+                                          Foreground="{StaticResource TextMutedBrush}"
+                                          HorizontalAlignment="Center"/>
+                                <TextBlock Text="No client selected"
+                                           FontSize="13.5"
+                                           FontWeight="Medium"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="Search_EmptyHint"
+                                           Text="Select a lookup mode above, enter a value, and press Enter."
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Search Result Profile Card -->
+                        <Border x:Name="Search_ResultPanel"
+                                IsVisible="False"
+                                Background="{StaticResource BgInputBrush}"
+                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="16"
+                                Margin="0,4,0,0">
+                            <StackPanel Spacing="14">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="38" Height="38"
+                                            CornerRadius="6"
+                                            Background="{StaticResource BgElevatedBrush}"
+                                            BorderBrush="{StaticResource BorderStrongBrush}"
+                                            BorderThickness="1">
+                                        <TextBlock x:Name="Display_Initials"
+                                                   Text="CL"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                        <TextBlock x:Name="Display_FullName"
+                                                   FontSize="15"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                   TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="Display_CompanyTypeHeader"
+                                                   FontSize="12"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="Display_IdBadge"
+                                               Grid.Column="2"
+                                               FontSize="12"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               VerticalAlignment="Center"/>
+                                </Grid>
+
+                                <Border Classes="divider"/>
+
+                                <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="ID" Classes="fieldLabel"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="Display_Id" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}"/>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="First Name" Classes="fieldLabel"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="Display_Name" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Last Name" Classes="fieldLabel"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="Display_Surname" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="PESEL" Classes="fieldLabel"/>
+                                    <TextBlock Grid.Row="3" Grid.Column="1" x:Name="Display_PESEL" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}"/>
+
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Address" Classes="fieldLabel"/>
+                                    <TextBlock Grid.Row="4" Grid.Column="1" x:Name="Display_Address" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="Company" Classes="fieldLabel"/>
+                                    <TextBlock Grid.Row="5" Grid.Column="1" x:Name="Display_CompanyType" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <Border Grid.Column="0" Classes="cardSubtle" Padding="12,10">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Revenue" Classes="caption"/>
+                                            <TextBlock x:Name="Display_Revenue"
+                                                       FontSize="15"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1"
+                                            Background="{StaticResource SuccessSoftBrush}"
+                                            BorderBrush="{StaticResource SuccessBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Padding="12,10">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Tax (19%)" Classes="caption" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                            <TextBlock x:Name="Display_Tax"
+                                                       FontSize="15"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource SuccessBrush}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <Button x:Name="EditButton"
+                                            Grid.Column="0"
+                                            Classes="secondary"
+                                            Content="Edit Client"
+                                            Click="OnEditButtonClick"
+                                            HorizontalAlignment="Stretch"/>
+                                    <Button Grid.Column="1"
+                                            Classes="ghost"
+                                            Content="Clear"
+                                            Click="OnClearSearchClick"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Edit Client Card -->
+            <Border x:Name="EditPanel"
+                    IsVisible="False"
+                    Classes="card"
+                    BorderBrush="{StaticResource BorderStrongBrush}">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Border Classes="iconBox">
+                            <PathIcon Data="{StaticResource EditIcon}"
+                                      Width="15" Height="15"
+                                      Foreground="{StaticResource TextPrimaryBrush}"/>
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="Edit Client" Classes="sectionTitle" VerticalAlignment="Center"/>
+                        <Button Grid.Column="2"
+                                Classes="ghost"
+                                Click="OnCancelEditClick"
+                                Padding="6"
+                                ToolTip.Tip="Close">
+                            <PathIcon Data="{StaticResource CloseIcon}" Width="13" Height="13"/>
+                        </Button>
+                    </Grid>
+
+                    <Border Classes="divider"/>
+
+                    <Grid ColumnDefinitions="0.65*, *, *, *" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="5">
+                            <TextBlock Text="ID" Classes="fieldLabel"/>
+                            <TextBox x:Name="Edit_Id" Classes="input" IsReadOnly="True"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5">
+                            <TextBlock Text="First Name *" Classes="fieldLabel"/>
+                            <TextBox x:Name="Edit_Name" Classes="input"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="5">
+                            <TextBlock Text="Last Name *" Classes="fieldLabel"/>
+                            <TextBox x:Name="Edit_Surname" Classes="input"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Spacing="5">
+                            <TextBlock Text="PESEL *" Classes="fieldLabel"/>
+                            <TextBox x:Name="Edit_PESEL" Classes="input" MaxLength="11"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="1.4*, *, 0.9*, 0.8*" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="5">
+                            <TextBlock Text="Address *" Classes="fieldLabel"/>
+                            <TextBox x:Name="Edit_Address" Classes="input"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5">
+                            <TextBlock Text="Company Type *" Classes="fieldLabel"/>
+                            <TextBox x:Name="Edit_CompanyType" Classes="input"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="5">
+                            <TextBlock Text="Yearly Revenue (USD) *" Classes="fieldLabel"/>
+                            <TextBox x:Name="Edit_Revenue" Classes="input"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Spacing="5">
+                            <TextBlock Text="Tax (19%)" Classes="fieldLabel"/>
+                            <Border Background="{StaticResource SuccessSoftBrush}"
+                                    BorderBrush="{StaticResource SuccessBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="5"
+                                    MinHeight="36"
+                                    Padding="12,0">
+                                <TextBlock x:Name="Edit_Tax"
+                                           Foreground="{StaticResource SuccessBrush}"
+                                           FontSize="13.5"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"/>
                             </Border>
                         </StackPanel>
-                    </WrapPanel>
+                    </Grid>
 
-                    <!-- Action Buttons -->
-                    <StackPanel Orientation="Horizontal" 
-                                HorizontalAlignment="Center" 
-                                Spacing="15">
-                        <Button Content="Save Changes" 
-                                Click="OnSaveClientClick" 
-                                Background="#2d2d2d" 
-                                Foreground="#ffffff" 
-                                Width="130" 
-                                Padding="10,8"/>
-                        
-                        <Button Content="Delete Client" 
-                                Click="OnDeleteClientClick" 
-                                Background="#2d2d2d" 
-                                Foreground="#ffffff" 
-                                Width="130" 
-                                Padding="10,8"/>
-                        
-                        <Button Content="Cancel" 
-                                Click="OnCancelEditClick" 
-                                Background="#2d2d2d" 
-                                Foreground="#ffffff" 
-                                Width="130" 
-                                Padding="10,8"/>
-                    </StackPanel>
+                    <!-- Inline Delete Confirmation -->
+                    <Border x:Name="DeleteConfirmBar"
+                            IsVisible="False"
+                            Background="{StaticResource DangerSoftBrush}"
+                            BorderBrush="{StaticResource DangerBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="14,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                            <PathIcon Grid.Column="0"
+                                      Data="{StaticResource AlertIcon}"
+                                      Width="15" Height="15"
+                                      Foreground="{StaticResource DangerBrush}"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="Delete this client permanently?"
+                                       FontSize="13"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center"/>
+                            <Button Grid.Column="2"
+                                    Classes="secondary"
+                                    Content="Keep"
+                                    Click="OnCancelDeleteClick"
+                                    MinWidth="74"/>
+                            <Button x:Name="ConfirmDeleteButton"
+                                    Grid.Column="3"
+                                    Classes="dangerSolid"
+                                    Content="Confirm Delete"
+                                    Click="OnConfirmDeleteClientClick"/>
+                        </Grid>
+                    </Border>
+
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                        <Button x:Name="DeleteClientButton"
+                                Grid.Column="0"
+                                Classes="danger"
+                                Content="Delete Client"
+                                Click="OnDeleteClientClick"/>
+
+                        <Button Grid.Column="2"
+                                Classes="secondary"
+                                Content="Cancel"
+                                Click="OnCancelEditClick"
+                                MinWidth="88"/>
+
+                        <Button x:Name="SaveClientButton"
+                                Grid.Column="3"
+                                Classes="primary"
+                                Content="Save Changes"
+                                Click="OnSaveClientClick"
+                                MinWidth="128"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 
-        </Grid>
+        </StackPanel>
     </ScrollViewer>
 </UserControl>

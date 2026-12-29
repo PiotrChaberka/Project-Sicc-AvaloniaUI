@@ -1,53 +1,174 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Project_SICC.ViewModels"
-        xmlns:d="htRtp://schemas.microsoft.com/expression/blend/2008"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="720"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="760"
         x:Class="Project_SICC.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="Project_SICC"
-        Width="1200"
-        Height="720"
-        CanResize="False"
+        Title="SICC"
+        Width="1280"
+        Height="760"
+        MinWidth="960"
+        MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        CanResize="True"
+        Background="{StaticResource BgShellBrush}"
         RequestedThemeVariant="Dark">
 
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainWindowViewModel/>
     </Design.DataContext>
 
     <SplitView IsPaneOpen="{Binding IsPaneOpen}"
-            OpenPaneLength="250"
-            DisplayMode="CompactInline"
-            CompactPaneLength="52"
-            Background="#1c1c1c"
-            PaneBackground="#1e1e1e">
-        <!-- General split scrip pane info ends here -->  
+               OpenPaneLength="236"
+               CompactPaneLength="60"
+               DisplayMode="CompactInline"
+               Background="{StaticResource BgShellBrush}"
+               PaneBackground="{StaticResource BgSidebarBrush}">
+
+        <!-- Sidebar Navigation -->
         <SplitView.Pane>
-            <StackPanel Spacing="5" Margin="5">
-                <Button Command="{Binding TriggerPane}">
-                    <PathIcon Data="{StaticResource MenuLeftRightIcon}"></PathIcon>
-                </Button>
-                <!-- An Overly complicated way to dynamically bind button names to the left pane panel --> 
-                <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedListItem}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:ListItemTemplate}">
-                            <StackPanel Spacing="15" Orientation="Horizontal">
-                                <PathIcon Data="{Binding ListItemIcon}" />
-                                <TextBlock Text="{Binding Label}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </StackPanel>
+            <Border BorderBrush="{StaticResource BorderSubtleBrush}"
+                    BorderThickness="0,0,1,0">
+                <Grid RowDefinitions="Auto,*,Auto" Margin="12,16,12,14">
+
+                    <!-- Brand header & Collapse Toggle -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,0,20">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="10"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding IsPaneOpen}">
+                            <Border Classes="iconBox" Width="30" Height="30">
+                                <PathIcon Data="{StaticResource InvoicingRegular}"
+                                          Width="15" Height="15"
+                                          Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Text="SICC"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1"
+                                Classes="ghost"
+                                Command="{Binding TriggerPaneCommand}"
+                                Width="32" Height="32"
+                                Padding="0"
+                                HorizontalAlignment="Center"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"
+                                ToolTip.Tip="Toggle sidebar">
+                            <PathIcon Data="{StaticResource MenuLeftRightIcon}"
+                                      Width="15" Height="15"
+                                      Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Navigation Items -->
+                    <StackPanel Grid.Row="1" Spacing="4">
+                        <TextBlock Text="MENU"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   LetterSpacing="0.8"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Margin="10,0,0,6"
+                                   IsVisible="{Binding IsPaneOpen}"/>
+
+                        <ListBox x:Name="NavList"
+                                 Classes="navList"
+                                 ItemsSource="{Binding Items}"
+                                 SelectedItem="{Binding SelectedListItem}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:ListItemTemplate}">
+                                    <StackPanel Spacing="12"
+                                                Orientation="Horizontal"
+                                                ToolTip.Tip="{Binding Label}">
+                                        <PathIcon Data="{Binding ListItemIcon}"
+                                                  Width="17" Height="17"
+                                                  VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Label}"
+                                                   FontSize="13.5"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <Border Classes="divider" Margin="6,16,6,12" IsVisible="{Binding IsPaneOpen}"/>
+
+                        <TextBlock Text="PLANNED"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   LetterSpacing="0.8"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Margin="10,0,0,6"
+                                   IsVisible="{Binding IsPaneOpen}"/>
+
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="12"
+                                    Margin="10,7"
+                                    Opacity="0.6"
+                                    ToolTip.Tip="Planned: export database records to spreadsheets">
+                            <PathIcon Data="{StaticResource SpreadsheetIcon}"
+                                      Width="16" Height="16"
+                                      Foreground="{StaticResource TextMutedBrush}"/>
+                            <TextBlock Text="Spreadsheet export"
+                                       FontSize="13"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding IsPaneOpen}"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="12"
+                                    Margin="10,7"
+                                    Opacity="0.6"
+                                    ToolTip.Tip="Planned: generate downloadable faktura invoices">
+                            <PathIcon Data="{StaticResource InvoicingRegular}"
+                                      Width="16" Height="16"
+                                      Foreground="{StaticResource TextMutedBrush}"/>
+                            <TextBlock Text="Faktura generator"
+                                       FontSize="13"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding IsPaneOpen}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Footer -->
+                    <Border Grid.Row="2"
+                            Background="{StaticResource BgCardBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="12,9"
+                            IsVisible="{Binding IsPaneOpen}">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="PostgreSQL"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <TextBlock Text="v1.0.0"
+                                       FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
         </SplitView.Pane>
+
+        <!-- Main Page Content -->
         <SplitView.Content>
-            <!-- Content start here -->  
-            <Border CornerRadius="10" Background="#2d2d2d">
-                <TransitioningContentControl Content="{Binding CurrentPage}" />
+            <Border Background="{StaticResource BgCanvasBrush}"
+                    ClipToBounds="True">
+                <TransitioningContentControl Content="{Binding CurrentPage}">
+                    <TransitioningContentControl.PageTransition>
+                        <CrossFade Duration="0:0:0.12"/>
+                    </TransitioningContentControl.PageTransition>
+                </TransitioningContentControl>
             </Border>
         </SplitView.Content>
     </SplitView>

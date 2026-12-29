@@ -2,7 +2,108 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="720"
              x:Class="Project_SICC.Views.ContractsView">
-    Temporary Contractor view
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="1120" Margin="32,28,32,32" Spacing="20">
+
+            <StackPanel Spacing="10">
+                <Button Classes="ghost" Click="OnBackClick" HorizontalAlignment="Left" Padding="8,5" Margin="-8,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource ArrowLeftIcon}" Width="13" Height="13"/>
+                        <TextBlock Text="Contractors" FontSize="12.5"/>
+                    </StackPanel>
+                </Button>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Contracts" Classes="pageTitle"/>
+                        <TextBlock Text="Manage active agreements linked to contractors." Classes="pageSubtitle"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="DB pending" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="1*, 1.2*" ColumnSpacing="16">
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="New Contract" Classes="sectionTitle"/>
+                        <Border Classes="divider"/>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Contractor ID *" Classes="fieldLabel"/>
+                            <TextBox Classes="input" Watermark="Numeric contractor ID"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Contract Number *" Classes="fieldLabel"/>
+                            <TextBox Classes="input" Watermark="CTR-2026-001"/>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="Start Date *" Classes="fieldLabel"/>
+                                <DatePicker HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="End Date *" Classes="fieldLabel"/>
+                                <DatePicker HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="5">
+                                <TextBlock Text="Value *" Classes="fieldLabel"/>
+                                <TextBox Classes="input" Watermark="12500.00"/>
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" Content="Active" IsChecked="True" VerticalAlignment="Bottom" Margin="0,0,0,7"/>
+                        </Grid>
+
+                        <Button Classes="primary"
+                                IsEnabled="False"
+                                HorizontalAlignment="Stretch"
+                                Margin="0,4,0,0"
+                                Content="Save Contract"
+                                ToolTip.Tip="Connect AppDbContext.Contracts to enable saving"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="Active Agreements" Classes="sectionTitle"/>
+                        <Border Classes="divider"/>
+
+                        <TextBox Classes="input" Watermark="Search by contract number or contractor"/>
+
+                        <StackPanel Spacing="0">
+                            <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="12,9">
+                                <Grid ColumnDefinitions="1.1*, 1*, 1*, 0.8*, 0.65*" ColumnSpacing="8">
+                                    <TextBlock Grid.Column="0" Text="Number" Classes="tableHeader"/>
+                                    <TextBlock Grid.Column="1" Text="Contractor" Classes="tableHeader"/>
+                                    <TextBlock Grid.Column="2" Text="Period" Classes="tableHeader"/>
+                                    <TextBlock Grid.Column="3" Text="Value" Classes="tableHeader"/>
+                                    <TextBlock Grid.Column="4" Text="Status" Classes="tableHeader"/>
+                                </Grid>
+                            </Border>
+
+                            <Border Background="{StaticResource BgInputBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                                    BorderThickness="1,0,1,1"
+                                    CornerRadius="0,0,5,5"
+                                    Padding="24,48">
+                                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                                    <TextBlock Text="No contracts loaded" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Connect AppDbContext.Contracts to display records." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

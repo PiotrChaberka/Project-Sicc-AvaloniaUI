@@ -2,7 +2,102 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="720"
              x:Class="Project_SICC.Views.ProductsView">
-    Welcome to Avalonia!
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="1120" Margin="32,28,32,32" Spacing="20">
+
+            <StackPanel Spacing="10">
+                <Button Classes="ghost" Click="OnBackClick" HorizontalAlignment="Left" Padding="8,5" Margin="-8,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource ArrowLeftIcon}" Width="13" Height="13"/>
+                        <TextBlock Text="Contractors" FontSize="12.5"/>
+                    </StackPanel>
+                </Button>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Products" Classes="pageTitle"/>
+                        <TextBlock Text="Manage supplier products, suggested prices, and notes." Classes="pageSubtitle"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="DB pending" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="1*, 1.2*" ColumnSpacing="16">
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="Add Product" Classes="sectionTitle"/>
+                        <Border Classes="divider"/>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Company *" Classes="fieldLabel"/>
+                            <TextBox Classes="input" Watermark="Supplier or company"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Product Name *" Classes="fieldLabel"/>
+                            <TextBox Classes="input" Watermark="Product or service name"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Suggested Price *" Classes="fieldLabel"/>
+                            <TextBox Classes="input" Watermark="499.00"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Comment (optional)" Classes="fieldLabel"/>
+                            <TextBox Classes="input"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     MinHeight="76"
+                                     Watermark="Invoice description or notes"/>
+                        </StackPanel>
+
+                        <Button Classes="primary"
+                                IsEnabled="False"
+                                HorizontalAlignment="Stretch"
+                                Margin="0,4,0,0"
+                                Content="Save Product"
+                                ToolTip.Tip="Connect AppDbContext.Products to enable saving"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="Product List" Classes="sectionTitle"/>
+                        <Border Classes="divider"/>
+
+                        <TextBox Classes="input" Watermark="Search by product name or company"/>
+
+                        <StackPanel Spacing="0">
+                            <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="12,9">
+                                <Grid ColumnDefinitions="1.1*, 1.3*, 0.8*, 1.2*" ColumnSpacing="10">
+                                    <TextBlock Grid.Column="0" Text="Company" Classes="tableHeader"/>
+                                    <TextBlock Grid.Column="1" Text="Product" Classes="tableHeader"/>
+                                    <TextBlock Grid.Column="2" Text="Price" Classes="tableHeader"/>
+                                    <TextBlock Grid.Column="3" Text="Comment" Classes="tableHeader"/>
+                                </Grid>
+                            </Border>
+
+                            <Border Background="{StaticResource BgInputBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                                    BorderThickness="1,0,1,1"
+                                    CornerRadius="0,0,5,5"
+                                    Padding="24,52">
+                                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                                    <TextBlock Text="No products loaded" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Connect AppDbContext.Products to display catalog items." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>
