@@ -175,7 +175,7 @@ public class ListItemTemplate
 
     public string Label { get; }
     public Type ModelType { get; }
-    public bool IsPlanned => ModelType == typeof(SimplifiedRecordsPageViewModel);
+    public bool IsPlanned => false;
     public string Tooltip => IsPlanned ? Label + " (planned)" : Label;
     public StreamGeometry? ListItemIcon { get; }
 }

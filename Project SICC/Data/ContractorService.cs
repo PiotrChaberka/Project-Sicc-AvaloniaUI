@@ -76,6 +76,9 @@ public sealed class ContractorService
         if (await db.Contracts.AnyAsync(c => c.ContractorID == id))
             throw new ContractorOperationException("This contractor has linked contracts. Remove or reassign those contracts before deleting the profile.");
 
+        if (await db.SimplifiedSales.AnyAsync(s => s.IssuerContractorId == id))
+            throw new ContractorOperationException("This contractor has linked sales records and cannot be deleted. Keep the historical issuer profile.");
+
         db.Contractors.Remove(contractor);
         try
         {

@@ -13,6 +13,10 @@ namespace Project_SICC.Data
         public DbSet<Contract> Contracts { get; set; }
         public DbSet<Product> Products { get; set; }
         public DbSet<ContractAuditEntry> ContractAuditEntries { get; set; }
+        public DbSet<SimplifiedSale> SimplifiedSales { get; set; }
+        public DbSet<SimplifiedPayment> SimplifiedPayments { get; set; }
+        public DbSet<SimplifiedSaleAudit> SimplifiedSaleAuditEntries { get; set; }
+        public DbSet<QuarterlyRevenueLimit> QuarterlyRevenueLimits { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -41,6 +45,8 @@ namespace Project_SICC.Data
                 .WithMany(ct => ct.Contracts)
                 .HasForeignKey(c => c.ContractorID)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            SimplifiedLedgerModel.Configure(modelBuilder);
         }
     }
 }

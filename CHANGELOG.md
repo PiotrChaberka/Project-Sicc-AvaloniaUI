@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 - 2026-12-31 - Simplified sales records
+
+- Implemented a PostgreSQL-backed sales ledger linking designated own Contractor issuers to individual or business Client buyers. Record the date, amount due in PLN, description and optional document reference; stored party snapshots preserve historical identity.
+- Added separate dated partial payments, corrections and void/reversal confirmations with retained audit history. Restrictive foreign keys protect linked buyer and issuer records from deletion.
+- Added yearly and calendar-quarter dashboard, issuer selector, search and report filters; reference threshold checks aggregate all issuer profiles of the single legal operator, independently of report filters.
+- Seeded verified year-specific unregistered-activity reference limits for 2026 (PLN 10,813.50) and 2027 (PLN 11,137.50). Unknown years require a sourced configured limit; equality is not a breach and the first exceeding date is identified.
+- Export the selected sales report directly to CSV or Excel, with issuer/buyer IDs, dates, status, due/received/outstanding values and cumulative eligible sales. Voided entries do not count as eligible revenue.
+- Activated the optional Simplified records navigation and retained the Settings visibility preference. No invoice issuance, KSeF submission or legal registration action occurs.
+- Applied an additive migration after a verified local PostgreSQL backup and verified all five existing table counts were unchanged. 171 regression, migration, privacy, calculation, file and UI checks passed in an isolated synthetic database.
+
 ## 1.6.0 - 2026-12-31 - Business buyers and contractor issuer roles
 
 - Clients support individual and business identities; a business can use its company name, applicable NIP and address without fictitious personal fields.

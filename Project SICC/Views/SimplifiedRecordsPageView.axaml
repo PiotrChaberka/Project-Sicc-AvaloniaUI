@@ -1,28 +1,218 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Project_SICC.Views.SimplifiedRecordsPageView">
+             xmlns:data="using:Project_SICC.Data"
+             x:Class="Project_SICC.Views.SimplifiedRecordsPageView" Loaded="OnLoaded" Unloaded="OnUnloaded">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.limitState.exceeded"><Setter Property="Foreground" Value="{StaticResource DangerBrush}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    </UserControl.Styles>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel MaxWidth="900" Margin="32,28,32,32" Spacing="16">
-            <StackPanel Spacing="4">
-                <TextBlock Text="Simplified records" Classes="pageTitle"/>
-                <TextBlock Text="A planned sales ledger and calendar-quarter revenue overview." Classes="pageSubtitle" TextWrapping="Wrap"/>
-            </StackPanel>
+        <StackPanel MaxWidth="1200" Margin="28,24,28,30" Spacing="16">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Simplified records" Classes="pageTitle"/>
+                    <TextBlock Text="Record your own sales, review calendar-quarter limits, and export your earnings ledger." Classes="pageSubtitle" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Ellipse x:Name="DbIndicator" Fill="{StaticResource WarningBrush}" Width="6" Height="6" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="DbStatus" Text="Not loaded" Classes="caption"/>
+                </StackPanel>
+            </Grid>
+            <Border x:Name="StatusBanner" IsVisible="False" BorderThickness="1" CornerRadius="6" Padding="12,9">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Classes="ghost" Content="Dismiss" Click="OnDismissClick"/>
+                </Grid>
+            </Border>
             <Border Classes="card">
                 <StackPanel Spacing="12">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                        <Border Classes="iconBox">
-                            <PathIcon Data="{StaticResource DocumentIcon}" Width="18" Height="18" Foreground="{StaticResource TextPrimaryBrush}"/>
-                        </Border>
-                        <TextBlock Grid.Column="1" Text="Coming soon" Classes="sectionTitle" VerticalAlignment="Center"/>
-                        <Border Grid.Column="2" Classes="cardSubtle" Padding="8,4" VerticalAlignment="Center">
-                            <TextBlock Text="PLANNED" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
-                        </Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Quarterly overview" Classes="sectionTitle"/>
+                            <TextBlock Text="Reference limits apply to unregistered activity only. All designated issuer profiles are treated as one operator." Classes="caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="RefreshButton" Classes="secondary" Content="Refresh" Click="OnRefreshClick"/>
                     </Grid>
-                    <Border Classes="divider"/>
-                    <TextBlock Text="The planned module will track eligible sales by a designated issuer contractor profile, separate amounts due from payments received, and show annual and quarterly totals. Business buyers will be clients. CSV and Excel export are planned."
-                               Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap"/>
-                    <TextBlock Text="There are no active ledger features or threshold calculations on this page yet. You can hide this planned module in Settings."
-                               Foreground="{StaticResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="1*,1.5*,1*" ColumnSpacing="9">
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Year (2000–2100)" Classes="fieldLabel"/>
+                            <TextBox x:Name="YearInput" Classes="input" MaxLength="4" TextChanged="OnFilterChanged"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5">
+                            <TextBlock Text="Issuer Contractor" Classes="fieldLabel"/>
+                            <ComboBox x:Name="ReportIssuer" Classes="input" SelectionChanged="OnSelectionFilterChanged"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="5">
+                            <TextBlock Text="Quarter (report)" Classes="fieldLabel"/>
+                            <ComboBox x:Name="QuarterInput" Classes="input" SelectedIndex="0" SelectionChanged="OnSelectionFilterChanged">
+                                <ComboBoxItem Content="All quarters"/><ComboBoxItem Content="Q1 Jan–Mar"/><ComboBoxItem Content="Q2 Apr–Jun"/><ComboBoxItem Content="Q3 Jul–Sep"/><ComboBoxItem Content="Q4 Oct–Dec"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="YearError" IsVisible="False" Text="Enter a year between 2000 and 2100." Foreground="{StaticResource WarningBrush}" FontSize="12"/>
+                    <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5" Padding="12,9">
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="AnnualSummary" Text="Annual due: not loaded" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="AnnualDetail" Classes="caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <ItemsControl x:Name="QuarterCards">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="data:LedgerQuarter">
+                                <Border Classes="cardSubtle" Padding="12" Margin="4">
+                                    <StackPanel Spacing="5">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding OperatorText}" FontSize="15" FontWeight="SemiBold" TextAlignment="Right" TextWrapping="Wrap"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding LimitText}" Classes="caption" TextWrapping="Wrap"/>
+                                        <ProgressBar Value="{Binding Percent}" Minimum="0" Maximum="100" Height="5" IsVisible="{Binding HasLimit}"/>
+                                        <TextBlock Text="{Binding Summary}" Classes="limitState" Classes.exceeded="{Binding Exceeded}" FontSize="12" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding SelectedText}" Classes="caption" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding CashText}" Classes="caption" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="LimitStatus" Classes="caption" TextWrapping="Wrap"/>
+                    <Expander Header="Year-specific reference limit">
+                        <StackPanel Spacing="8" Margin="0,10,0,0">
+                            <TextBlock Text="Only change a reference limit after verifying the applicable rules. An unknown year never inherits another year's limit." Classes="caption" TextWrapping="Wrap"/>
+                            <Grid ColumnDefinitions="*,1.8*" ColumnSpacing="10">
+                                <StackPanel Spacing="5"><TextBlock Text="Quarterly limit (PLN)" Classes="fieldLabel"/><TextBox x:Name="LimitAmountInput" Classes="input" Watermark="11137.50"/></StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Source / explanation" Classes="fieldLabel"/><TextBox x:Name="LimitSourceInput" Classes="input" Watermark="Official source or custom reference" MaxLength="500"/></StackPanel>
+                            </Grid>
+                            <Button x:Name="SaveLimitButton" Classes="secondary" Content="Save reference limit" Click="OnSaveLimitClick" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </Border>
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Sales directory" Classes="sectionTitle"/>
+                            <TextBlock x:Name="ReportSummary" Classes="caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button x:Name="NewButton" Grid.Column="1" Classes="secondary" Content="+ New sale" Click="OnNewClick"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox x:Name="SearchInput" Classes="input" Watermark="Search issuer, buyer, description or document" TextChanged="OnFilterChanged"/>
+                        <CheckBox x:Name="ShowVoidedInput" Grid.Column="1" Content="Include voided" IsCheckedChanged="OnVoidFilterChanged" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="10,8">
+                        <Grid ColumnDefinitions="0.8*,1.15*,1.15*,0.85*,0.85*,0.9*" ColumnSpacing="8">
+                            <TextBlock Text="Date" Classes="tableHeader"/><TextBlock Grid.Column="1" Text="Issuer" Classes="tableHeader"/><TextBlock Grid.Column="2" Text="Buyer" Classes="tableHeader"/>
+                            <TextBlock Grid.Column="3" Text="Due (PLN)" Classes="tableHeader"/><TextBlock Grid.Column="4" Text="Received" Classes="tableHeader"/><TextBlock Grid.Column="5" Text="Status" Classes="tableHeader"/>
+                        </Grid>
+                    </Border>
+                    <ListBox x:Name="SalesList" MaxHeight="290" SelectionChanged="OnSaleSelectionChanged" Background="{StaticResource BgInputBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="9,9"/></Style></ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="data:LedgerSaleRow">
+                                <Grid ColumnDefinitions="0.8*,1.15*,1.15*,0.85*,0.85*,0.9*" ColumnSpacing="8">
+                                    <TextBlock Text="{Binding DateText}" FontSize="12" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding IssuerName}" FontSize="12.5" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding BuyerName}" FontSize="12.5" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding DueText}" FontSize="12" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding ReceivedText}" FontSize="12" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="5" Text="{Binding Status}" FontSize="12" TextWrapping="Wrap"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Border x:Name="LedgerEmpty" IsVisible="False" Background="{StaticResource BgInputBrush}" Padding="18" CornerRadius="5">
+                        <TextBlock x:Name="EmptyMessage" Text="No matching sales." TextWrapping="Wrap" HorizontalAlignment="Center" Classes="caption"/>
+                    </Border>
+                    <TextBlock Text="Report grouped by issuer ID, then sorted by sale date. Select a sale to review, correct, or record payments. Filters change the export but never reset the operator's quarterly limit." Classes="caption" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <ComboBox x:Name="ExportFormat" Classes="input" SelectedIndex="0" HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="Excel workbook (.xlsx)"/><ComboBoxItem Content="CSV (UTF-8, semicolon)"/>
+                        </ComboBox>
+                        <Button Grid.Column="1" x:Name="ExportButton" Classes="primary" Content="Export filtered records" Click="OnExportClick"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Border x:Name="SaleEditor" Classes="card">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock x:Name="EditorTitle" Text="New sale" Classes="sectionTitle"/>
+                        <Button Grid.Column="1" Classes="ghost" Content="Clear form" Click="OnNewClick"/>
+                    </Grid>
+                    <TextBlock x:Name="EditorHint" Text="Select your designated own Contractor as issuer and the Client purchasing your service." Classes="caption" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Spacing="5"><TextBlock Text="Issuer Contractor *" Classes="fieldLabel"/><ComboBox x:Name="IssuerInput" Classes="input" PlaceholderText="Select own issuer"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Buyer Client *" Classes="fieldLabel"/><ComboBox x:Name="BuyerInput" Classes="input" PlaceholderText="Select customer"/></StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Spacing="5"><TextBlock Text="Sale / entitlement date *" Classes="fieldLabel"/><DatePicker x:Name="SaleDateInput" HorizontalAlignment="Stretch"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Amount due (PLN) *" Classes="fieldLabel"/><TextBox x:Name="DueInput" Classes="input" Watermark="350,00"/></StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="5"><TextBlock Text="Description *" Classes="fieldLabel"/><TextBox x:Name="DescriptionInput" Classes="input" MaxLength="500" Watermark="Service or goods supplied"/></StackPanel>
+                    <StackPanel Spacing="5"><TextBlock Text="Document reference (optional)" Classes="fieldLabel"/><TextBox x:Name="ReferenceInput" Classes="input" MaxLength="120" Watermark="Invoice or sales receipt number"/></StackPanel>
+                    <StackPanel x:Name="CorrectionPanel" IsVisible="False" Spacing="5"><TextBlock Text="Correction reason *" Classes="fieldLabel"/><TextBox x:Name="CorrectionInput" Classes="input" Watermark="Reason for modifying the sale" MaxLength="300"/></StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Button x:Name="SaveSaleButton" Classes="primary" HorizontalAlignment="Stretch" Content="Save sale" Click="OnSaveSaleClick"/>
+                        <Button Grid.Column="1" x:Name="VoidButton" Classes="danger" IsVisible="False" Content="Void record" Click="OnShowVoidClick"/>
+                    </Grid>
+                    <Border x:Name="VoidPanel" IsVisible="False" Background="{StaticResource DangerSoftBrush}" BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Void an erroneous manual sale? The original record remains in history, but no longer counts towards current totals." FontSize="13" TextWrapping="Wrap"/>
+                            <TextBox x:Name="VoidReasonInput" Classes="input" Watermark=" reason for voiding *" MaxLength="300"/>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8"><Button Classes="secondary" Content="Keep" Click="OnCancelVoidClick"/><Button Grid.Column="1" Classes="dangerSolid" Content="Confirm void" Click="OnVoidSaleClick"/></Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+            <Border x:Name="PaymentsPanel" Classes="card" IsVisible="False">
+                <StackPanel Spacing="12">
+                    <TextBlock x:Name="PaymentTitle" Text="Payments received" Classes="sectionTitle"/>
+                    <TextBlock Text="Record individual receipts separately. Payment dates do not move the sales amount due into a different quarter." Classes="caption" TextWrapping="Wrap"/>
+                    <ListBox x:Name="PaymentsList" MaxHeight="200" SelectionChanged="OnPaymentSelectionChanged" Background="{StaticResource BgInputBrush}">
+                        <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="data:LedgerPaymentRow">
+                                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                                    <TextBlock Text="{Binding DateText}"/><TextBlock Grid.Column="1" Text="{Binding AmountText}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Status}"/><TextBlock Grid.Column="3" Text="{Binding Note}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Spacing="5"><TextBlock Text="Payment date *" Classes="fieldLabel"/><DatePicker x:Name="PaymentDateInput" HorizontalAlignment="Stretch"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Received amount (PLN) *" Classes="fieldLabel"/><TextBox x:Name="PaymentAmountInput" Classes="input" Watermark="100,00"/></StackPanel>
+                    </Grid>
+                    <TextBox x:Name="PaymentNoteInput" Classes="input" Watermark="Payment note (optional)" MaxLength="300"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Button x:Name="RecordPaymentButton" Classes="primary" Content="Record payment" HorizontalAlignment="Stretch" Click="OnAddPaymentClick"/>
+                        <Button Grid.Column="1" x:Name="ReverseButton" Classes="danger" Content="Reverse selected payment" Click="OnShowReverseClick" IsEnabled="False"/>
+                    </Grid>
+                    <Border x:Name="ReversePanel" IsVisible="False" Background="{StaticResource DangerSoftBrush}" BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Reverse an incorrect payment entry? Its history will be retained." TextWrapping="Wrap"/>
+                            <TextBox x:Name="ReverseReasonInput" Classes="input" Watermark="Reversal reason *" MaxLength="300"/>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8"><Button Classes="secondary" Content="Keep" Click="OnCancelReverseClick"/><Button Grid.Column="1" Classes="dangerSolid" Content="Confirm reversal" Click="OnReversePaymentClick"/></Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+            <Border x:Name="AuditPanel" Classes="card" IsVisible="False">
+                <StackPanel Spacing="9">
+                    <TextBlock Text="Record history" Classes="sectionTitle"/>
+                    <ListBox x:Name="AuditList" MaxHeight="240" Background="{StaticResource BgInputBrush}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="data:LedgerAuditRow">
+                                <StackPanel Spacing="4" Margin="4">
+                                    <TextBlock Text="{Binding EventType}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding TimeText}" Classes="caption"/>
+                                    <TextBlock Text="{Binding Details}" FontSize="12" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Reason}" Classes="caption" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </StackPanel>
             </Border>
         </StackPanel>

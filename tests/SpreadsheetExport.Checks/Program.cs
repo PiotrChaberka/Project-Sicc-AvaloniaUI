@@ -53,6 +53,7 @@ internal static class Program
             VerifyWriters(dir).GetAwaiter().GetResult();
             VerifyTaxRules();
             VerifyBusinessRules();
+            LedgerChecks.VerifyRules(Check);
             VerifySettingsStore(dir);
             var connection=Environment.GetEnvironmentVariable("SICC_EXPORT_TEST_CONNECTION");
             DbContextOptions<AppDbContext>? options=null;
@@ -78,6 +79,8 @@ internal static class Program
                 VerifyUi(service);
                 VerifyClientTaxUi(options);
                 VerifyBusinessAndIssuerUi(options,service);
+                Task.Run(()=>LedgerChecks.VerifyDatabase(options,dir,Check)).GetAwaiter().GetResult();
+                LedgerChecks.VerifyUi(options,Check);
             }
             else Console.WriteLine("SKIP: PostgreSQL and UI checks (SICC_EXPORT_TEST_CONNECTION not provided).");
 
@@ -93,7 +96,7 @@ internal static class Program
         var path = Path.Combine(dir, "settings-tests", "navigation-preferences.json");
         var store = new NavigationPreferencesStore(path);
         var initial = store.Load();
-        Check(initial.Visibility && initial.Warning is null && !File.Exists(path), "Missing settings default to visible planned module without writing");
+        Check(initial.Visibility && initial.Warning is null && !File.Exists(path), "Missing settings default to visible optional module without writing");
         Check(store.TrySave(false, out var error) && error is null, "Save hidden preference to isolated file");
         var restarted = new NavigationPreferencesStore(path).Load();
         Check(!restarted.Visibility && restarted.Warning is null, "Hidden preference persists across new instances");
@@ -118,7 +121,7 @@ internal static class Program
         var path = Path.Combine(dir, "settings-ui", "navigation-preferences.json");
         var nav = new MainWindowViewModel(new NavigationPreferencesStore(path));
         Check(nav.Items.Any(i => i.ModelType == typeof(SettingsPageViewModel)), "Settings always appears in navigation");
-        Check(nav.Items.Any(i => i.ModelType == typeof(SimplifiedRecordsPageViewModel)), "Planned module visible by default");
+        Check(nav.Items.Any(i => i.ModelType == typeof(SimplifiedRecordsPageViewModel)), "Optional module visible by default");
         var shell = new MainWindow { DataContext = nav };
         var navList = shell.FindControl<ListBox>("NavList")!;
         Dispatcher.UIThread.RunJobs();
@@ -127,7 +130,7 @@ internal static class Program
         var home = (HomePageView)new ViewLocator().Build(nav.CurrentPage)!;
         home.DataContext = nav.CurrentPage;
         Dispatcher.UIThread.RunJobs();
-        Check(home.FindControl<Button>("SimplifiedRecordsCard")!.IsVisible, "Home planned module card visible");
+        Check(home.FindControl<Button>("SimplifiedRecordsCard")!.IsVisible, "Home ledger card visible");
 
         nav.NavigateToSettings();
         var settingsVm = (SettingsPageViewModel)nav.CurrentPage;
@@ -183,7 +186,7 @@ internal static class Program
             nav.NavigateToSimplifiedRecords();
             Check(nav.CurrentPage is SimplifiedRecordsPageViewModel &&
                   new ViewLocator().Build(nav.CurrentPage) is SimplifiedRecordsPageView,
-                "Optional navigation opens planned placeholder");
+                "Optional navigation opens ledger");
             Check(nav.TrySetUnregisteredActivityToolsVisibility(false) is null && nav.CurrentPage is HomePageViewModel,
                 "Hiding current optional page safely navigates Home");
             Check(!nav.Items.Any(i=>i.ModelType==typeof(SimplifiedRecordsPageViewModel)), "No stale optional navigation item remains");

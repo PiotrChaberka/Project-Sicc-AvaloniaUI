@@ -424,6 +424,11 @@ namespace Project_SICC.Views
 
                 if (client != null)
                 {
+                    if (await db.SimplifiedSales.AnyAsync(s => s.BuyerClientId == client.Id))
+                    {
+                        ShowMessage("This client has linked sales records and cannot be deleted.", MessageKind.Warning);
+                        return;
+                    }
                     db.Clients.Remove(client);
                     await db.SaveChangesAsync();
 

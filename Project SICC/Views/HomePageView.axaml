@@ -136,7 +136,7 @@
                         </Grid>
                     </Button>
                 </Grid>
-                <!-- Optional planned module (visibility is a UI preference, not legal status) -->
+                <!-- Optional ledger module (visibility is a UI preference, not legal status) -->
                 <Button x:Name="SimplifiedRecordsCard" Classes="navCard" MinHeight="142" Click="OnOpenSimplifiedRecordsClick"
                         IsVisible="{Binding ShowUnregisteredActivityTools}">
                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
@@ -144,14 +144,14 @@
                             <Border Classes="iconBox">
                                 <PathIcon Data="{StaticResource DocumentIcon}" Width="18" Height="18" Foreground="{StaticResource TextPrimaryBrush}"/>
                             </Border>
-                            <TextBlock Grid.Column="2" Text="PLANNED" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="Sales ledger" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                         </Grid>
                         <StackPanel Grid.Row="1" Spacing="4">
                             <TextBlock Text="Simplified records" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
-                            <TextBlock Text="Planned sales ledger, yearly and quarterly revenue overview, and year-specific limits for unregistered activity." FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Record sales by own issuer, track payments, review quarterly revenue and export the selected ledger." FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="View roadmap" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Text="Open" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
                             <PathIcon Data="{StaticResource ArrowRightIcon}" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"/>
                         </StackPanel>
                     </Grid>

@@ -22,7 +22,7 @@ SICC follows semantic versioning: increment the patch for fixes, the minor versi
 
 ## Contractor database migration
 
-After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted. BusinessClientsAndIssuerProfiles adds business-client identity fields and the issuer flag without altering existing profile data.
+After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted. BusinessClientsAndIssuerProfiles adds business-client identity fields and the issuer flag without altering existing profile data. SimplifiedSalesLedger adds four new tables and verified year-specific reference limits; existing records are preserved.
 
 ## Spreadsheet export
 
@@ -32,11 +32,21 @@ After backing up an existing database, run `dotnet ef database update` from the 
 - Excel is recommended for typed dates, monetary values and identifiers with leading zeroes. CSV uses UTF-8 BOM and comma or semicolon (decimal comma) separators; spreadsheet applications may auto-format CSV values. Formula-like CSV text is prefixed with an apostrophe to prevent execution.
 - Choose Export file to open the local save dialog. Cancellation or write failures do not publish partial files; Refresh reloads the snapshot.
 
+## Simplified records
+
+- In Contractors → Contractor Details, add or edit your own profile and check **Own invoice issuer (seller)**. Supplier profiles stay unmarked.
+- In Clients, add a buyer as an individual or choose **Business / organization client**. A business does not require PESEL. Register your own business as an issuer, not as the purchaser.
+- Open **Simplified records** from Home or navigation. Select the issuer and buyer, record the sale/entitlement date, description, amount due in PLN and optional unique document reference. Record individual payments by receipt date and amount separately.
+- Select a calendar year, issuer, quarter and optional search; the directory is grouped by issuer ID and sorted by date. Export filtered rows directly as CSV or Excel. The report includes all matching rows, not just visible ones. Voided records are excluded by default, and if included their eligible due amount is zero.
+- Quarterly cards show the amounts due across all issuer profiles of the single legal operator, even if a report is filtered. Payment dates do not move a sale into a different quarter; received amounts are shown separately. Client-profile revenue and supplier purchases are not included.
+- The reference limit for unregistered activity is PLN 10,813.50 per calendar quarter in 2026 and PLN 11,137.50 in 2027. Exactly equal is not exceeded; an additional grosz is. Unknown years require a sourced configured limit. See [official guidance](https://biznes.gov.pl/pl/portal/00115) and [minimum wage](https://www.gov.pl/web/rodzina/minimalne-wynagrodzenie-za-prace). This is a manual bookkeeping register and reference warning, not a tax return, legal-status certification or automatic registration tool.
+- Corrections require a reason and keep an audit history. Reverse erroneous receipts or void erroneous manual entries with confirmation; these are bookkeeping corrections, not automatic refunds. Linked profiles cannot be deleted while sales records reference them.
+- Settings → Modules & navigation → Show unregistered activity tools controls visibility only; saved records, legal status and reference-limit settings are not changed.
+
 ## Planned Features
 
-- Generate downloadable invoices (*faktura*) populated from database records.
-- Settings can show/hide the optional module. Designate your own Contractor as an issuer and create a business buyer in Clients; issuer and buyer roles are already implemented. A future default-issuer selector can streamline invoice creation.
-- Simplified records: [planned sales ledger and year-specific quarterly limits](https://trello.com/c/Lf7qYhxF). Filter and group eligible sales by the designated issuer contractor, separately tracking amounts due and payments received. Business buyers belong to Clients. CSV/XLSX exports will use those ledger records, not customer revenue or supplier costs. The 2027 unregistered-activity threshold is PLN 11,137.50 per calendar quarter; thresholds vary by year and apply only to unregistered activity.
+- Generate downloadable invoices (*faktura*) populated from database records; link issued eligible sales to one ledger record without duplicates. Verify applicable invoicing/KSeF requirements before enabling issuance.
+- A default-issuer selector can streamline future invoice creation. [Simplified records roadmap](https://trello.com/c/Lf7qYhxF).
 
 ## UI & Navigation Structure
 

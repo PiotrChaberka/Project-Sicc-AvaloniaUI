@@ -23,7 +23,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                         <StackPanel Spacing="6">
                             <TextBlock Text="Show unregistered activity tools" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
-                            <TextBlock Text="Display the planned Simplified records module on Home and in the sidebar. The ledger, quarterly limits, and payment tracking are still under development." Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap"/>
+                            <TextBlock Text="Show the Simplified records sales ledger, quarterly revenue overview and payment tracking on Home and in the sidebar." Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap"/>
                         </StackPanel>
                         <ToggleSwitch x:Name="VisibilityToggle" Grid.Column="1" IsChecked="{Binding ShowUnregisteredActivityTools, Mode=TwoWay}"
                                       OnContent="Visible" OffContent="Hidden" VerticalAlignment="Center"

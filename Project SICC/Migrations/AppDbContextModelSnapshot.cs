@@ -219,6 +219,211 @@ namespace Project_SICC.Migrations
                     b.ToTable("Products", (string)null);
                 });
 
+            modelBuilder.Entity("Project_SICC.Data.QuarterlyRevenueLimit", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Year");
+
+                    b.ToTable("QuarterlyRevenueLimits", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_QuarterlyRevenueLimits_Positive", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_QuarterlyRevenueLimits_Year", "\"Year\" BETWEEN 2000 AND 2100");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Year = 2026,
+                            Amount = 10813.50m,
+                            Source = "225% × PLN 4,806 — https://biznes.gov.pl/pl/portal/00115",
+                            UpdatedAt = new DateTime(2026, 12, 31, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Year = 2027,
+                            Amount = 11137.50m,
+                            Source = "225% × PLN 4,950 — https://www.gov.pl/web/rodzina/minimalne-wynagrodzenie-za-prace",
+                            UpdatedAt = new DateTime(2026, 12, 31, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
+            modelBuilder.Entity("Project_SICC.Data.SimplifiedPayment", b =>
+                {
+                    b.Property<int>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ID"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsReversed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateOnly>("PaymentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ReversalReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("ReversedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SaleId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("SaleId", "PaymentDate");
+
+                    b.ToTable("SimplifiedPayments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SimplifiedPayments_DateRange", "\"PaymentDate\" >= DATE '2000-01-01' AND \"PaymentDate\" <= DATE '2100-12-31'");
+
+                            t.HasCheckConstraint("CK_SimplifiedPayments_PositiveAmount", "\"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Project_SICC.Data.SimplifiedSale", b =>
+                {
+                    b.Property<int>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ID"));
+
+                    b.Property<decimal>("AmountDue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("BuyerClientId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BuyerName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("BuyerTaxIdentifier")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("DocumentReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("IsVoided")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("IssuerContractorId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IssuerName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("IssuerTaxIdentifier")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly>("SaleDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("SaleDate");
+
+                    b.HasIndex("BuyerClientId", "SaleDate");
+
+                    b.HasIndex("IssuerContractorId", "SaleDate");
+
+                    b.ToTable("SimplifiedSales", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SimplifiedSales_DateRange", "\"SaleDate\" >= DATE '2000-01-01' AND \"SaleDate\" <= DATE '2100-12-31'");
+
+                            t.HasCheckConstraint("CK_SimplifiedSales_PositiveDue", "\"AmountDue\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Project_SICC.Data.SimplifiedSaleAudit", b =>
+                {
+                    b.Property<int>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ID"));
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("SaleId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("SaleId", "OccurredAt");
+
+                    b.ToTable("SimplifiedSaleAuditEntries", (string)null);
+                });
+
             modelBuilder.Entity("Project_SICC.Data.Contract", b =>
                 {
                     b.HasOne("Project_SICC.Data.Contractor", "Contractor")
@@ -230,9 +435,55 @@ namespace Project_SICC.Migrations
                     b.Navigation("Contractor");
                 });
 
+            modelBuilder.Entity("Project_SICC.Data.SimplifiedPayment", b =>
+                {
+                    b.HasOne("Project_SICC.Data.SimplifiedSale", "Sale")
+                        .WithMany("Payments")
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Sale");
+                });
+
+            modelBuilder.Entity("Project_SICC.Data.SimplifiedSale", b =>
+                {
+                    b.HasOne("Project_SICC.Data.Client", "Buyer")
+                        .WithMany()
+                        .HasForeignKey("BuyerClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Project_SICC.Data.Contractor", "Issuer")
+                        .WithMany()
+                        .HasForeignKey("IssuerContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Buyer");
+
+                    b.Navigation("Issuer");
+                });
+
+            modelBuilder.Entity("Project_SICC.Data.SimplifiedSaleAudit", b =>
+                {
+                    b.HasOne("Project_SICC.Data.SimplifiedSale", "Sale")
+                        .WithMany()
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Sale");
+                });
+
             modelBuilder.Entity("Project_SICC.Data.Contractor", b =>
                 {
                     b.Navigation("Contracts");
+                });
+
+            modelBuilder.Entity("Project_SICC.Data.SimplifiedSale", b =>
+                {
+                    b.Navigation("Payments");
                 });
 #pragma warning restore 612, 618
         }
