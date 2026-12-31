@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Project_SICC.ViewModels;
 
@@ -9,6 +9,15 @@ public partial class HomePageView : UserControl
     public HomePageView()
     {
         InitializeComponent();
+    }
+    private async void OnLoaded(object? sender, RoutedEventArgs e)
+    {
+        if (Design.IsDesignMode) return;
+        ModuleUi.Status(ContractorsDbIndicator, ContractorsDbStatus, "Checking...", "Warning");
+        int count = await Project_SICC.Data.ContractorModuleStatus.CountConnectedAsync();
+        int total = Project_SICC.Data.ContractorModuleStatus.Total;
+        ModuleUi.Status(ContractorsDbIndicator, ContractorsDbStatus, $"{count}/{total} connected",
+            count == total ? "Success" : count == 0 ? "Danger" : "Warning");
     }
 
     private MainWindowViewModel? GetMainViewModel()

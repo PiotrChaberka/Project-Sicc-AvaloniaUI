@@ -1,13 +1,9 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="720"
-             x:Class="Project_SICC.Views.ContractsHistoryView">
-
+             xmlns:data="using:Project_SICC.Data"
+             x:Class="Project_SICC.Views.ContractsHistoryView" Loaded="OnLoaded">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel MaxWidth="1120" Margin="32,28,32,32" Spacing="20">
-
             <StackPanel Spacing="10">
                 <Button Classes="ghost" Click="OnBackClick" HorizontalAlignment="Left" Padding="8,5" Margin="-8,0,0,0">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -15,83 +11,117 @@
                         <TextBlock Text="Contractors" FontSize="12.5"/>
                     </StackPanel>
                 </Button>
-
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Contracts History" Classes="pageTitle"/>
-                        <TextBlock Text="Review past agreements and archived values." Classes="pageSubtitle"/>
+                        <TextBlock Text="Review archived agreements and contract activity." Classes="pageSubtitle"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
-                        <TextBlock Text="DB pending" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                        <Ellipse x:Name="DbIndicator" Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DbStatus" Text="Not loaded" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
                     </StackPanel>
                 </Grid>
             </StackPanel>
-
-            <!-- Filter Bar Card -->
-            <Border Classes="card" Padding="18">
-                <Grid ColumnDefinitions="1.6*, 0.8*, 0.85*, 0.85*" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="5">
-                        <TextBlock Text="Search" Classes="fieldLabel"/>
-                        <TextBox Classes="input" Watermark="Contract number or contractor"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="5">
-                        <TextBlock Text="Status" Classes="fieldLabel"/>
-                        <ComboBox Classes="input" SelectedIndex="0">
-                            <ComboBoxItem Content="All"/>
-                            <ComboBoxItem Content="Active"/>
-                            <ComboBoxItem Content="Completed"/>
-                        </ComboBox>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="5">
-                        <TextBlock Text="From Date" Classes="fieldLabel"/>
-                        <DatePicker HorizontalAlignment="Stretch"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="3" Spacing="5">
-                        <TextBlock Text="To Date" Classes="fieldLabel"/>
-                        <DatePicker HorizontalAlignment="Stretch"/>
-                    </StackPanel>
+            <Border x:Name="StatusBanner" IsVisible="False" CornerRadius="6" BorderThickness="1" Padding="14,10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <TextBlock x:Name="StatusText" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Classes="ghost" Padding="4" Click="OnDismissStatusClick"><PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12"/></Button>
                 </Grid>
             </Border>
-
-            <!-- History Table Card -->
             <Border Classes="card">
-                <StackPanel Spacing="14">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Archive" Classes="sectionTitle" VerticalAlignment="Center"/>
-                        <Button Grid.Column="1"
-                                Classes="secondary"
-                                IsEnabled="False"
-                                Content="Export Sheet"
-                                ToolTip.Tip="Planned: export filtered rows to a spreadsheet"/>
+                <StackPanel x:Name="FilterPanel" Spacing="12">
+                    <Grid ColumnDefinitions="*,1.1*" ColumnSpacing="12">
+                        <StackPanel Spacing="5"><TextBlock Text="Search" Classes="fieldLabel"/><TextBox x:Name="SearchInput" Classes="input" Watermark="Contract number, contractor, ID"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5">
+                            <TextBlock Text="Agreement status" Classes="fieldLabel"/>
+                            <ComboBox x:Name="StatusInput" SelectedIndex="0" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="Archived and expired"/><ComboBoxItem Content="All agreements"/><ComboBoxItem Content="Current and upcoming"/>
+                            </ComboBox>
+                        </StackPanel>
                     </Grid>
-
-                    <StackPanel Spacing="0">
-                        <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="14,9">
-                            <Grid ColumnDefinitions="1.2*, 1.2*, 1*, 1*, 0.9*, 0.7*" ColumnSpacing="10">
-                                <TextBlock Grid.Column="0" Text="Contract No." Classes="tableHeader"/>
-                                <TextBlock Grid.Column="1" Text="Contractor" Classes="tableHeader"/>
-                                <TextBlock Grid.Column="2" Text="Start Date" Classes="tableHeader"/>
-                                <TextBlock Grid.Column="3" Text="End Date" Classes="tableHeader"/>
-                                <TextBlock Grid.Column="4" Text="Value" Classes="tableHeader"/>
-                                <TextBlock Grid.Column="5" Text="Status" Classes="tableHeader"/>
-                            </Grid>
-                        </Border>
-
-                        <Border Background="{StaticResource BgInputBrush}"
-                                BorderBrush="{StaticResource BorderSubtleBrush}"
-                                BorderThickness="1,0,1,1"
-                                CornerRadius="0,0,5,5"
-                                Padding="24,56">
-                            <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                <TextBlock Text="No contract history loaded" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Connect AppDbContext.Contracts to view archived records." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextAlignment="Center"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                        <StackPanel Spacing="5"><TextBlock Text="From Date" Classes="fieldLabel"/><DatePicker x:Name="FromInput" HorizontalAlignment="Stretch"/></StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="To Date" Classes="fieldLabel"/><DatePicker x:Name="ToInput" HorizontalAlignment="Stretch"/></StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                            <Button Classes="ghost" Content="Clear" Click="OnClearFiltersClick"/>
+                            <Button Classes="primary" Content="Apply" Click="OnApplyFiltersClick"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="Agreement dates match overlapping periods; activity dates match event timestamps." Classes="caption" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
-
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Agreements Archive" Classes="sectionTitle"/>
+                            <TextBlock x:Name="ArchiveCount" Text="Loading..." Classes="caption"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="RefreshButton" Classes="secondary" Content="Refresh" Click="OnRefreshClick"/>
+                        <Button Grid.Column="2" x:Name="ExportButton" Classes="secondary" Content="Export CSV" Click="OnExportClick" IsEnabled="False"/>
+                    </Grid>
+                    <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="14,9">
+                        <Grid ColumnDefinitions="1.2*,1.2*,1*,1*,0.9*,0.8*" ColumnSpacing="10">
+                            <TextBlock Text="Contract No." Classes="tableHeader"/><TextBlock Grid.Column="1" Text="Contractor" Classes="tableHeader"/>
+                            <TextBlock Grid.Column="2" Text="Start Date" Classes="tableHeader"/><TextBlock Grid.Column="3" Text="End Date" Classes="tableHeader"/>
+                            <TextBlock Grid.Column="4" Text="Value" Classes="tableHeader"/><TextBlock Grid.Column="5" Text="Status" Classes="tableHeader"/>
+                        </Grid>
+                    </Border>
+                    <ItemsControl x:Name="ArchiveList" MaxHeight="480">
+                        <ItemsControl.Template>
+                            <ControlTemplate><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter/></ScrollViewer></ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="data:ContractRow">
+                            <Border Background="{StaticResource BgInputBrush}" Padding="12,9" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="1.2*,1.2*,1*,1*,0.9*,0.8*" ColumnSpacing="10">
+                                    <TextBlock Text="{Binding ContractNumber}" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ContractorName}" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding StartText}"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding EndText}"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding ValueText}"/>
+                                    <TextBlock Grid.Column="5" Text="{Binding Status}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border x:Name="ArchiveEmpty" IsVisible="False" Background="{StaticResource BgInputBrush}" CornerRadius="5" Padding="20,30">
+                        <TextBlock Text="No agreements match the current filters." TextAlignment="Center" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                    </Border>
+                </StackPanel>
+            </Border>
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Contract Activity Log" Classes="sectionTitle"/>
+                        <TextBlock x:Name="LogCount" Text="Loading..." Classes="caption"/>
+                        <TextBlock Text="Automatically records creation, edits, archiving, reactivation and deletion. The agreement-status filter does not affect the log." Classes="caption" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="14,9">
+                        <Grid ColumnDefinitions="1.2*,1.1*,0.9*,1.7*" ColumnSpacing="10">
+                            <TextBlock Text="Time (UTC)" Classes="tableHeader"/><TextBlock Grid.Column="1" Text="Contract No." Classes="tableHeader"/>
+                            <TextBlock Grid.Column="2" Text="Event" Classes="tableHeader"/><TextBlock Grid.Column="3" Text="Changed fields" Classes="tableHeader"/>
+                        </Grid>
+                    </Border>
+                    <ItemsControl x:Name="LogList" MaxHeight="400">
+                        <ItemsControl.Template>
+                            <ControlTemplate><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter/></ScrollViewer></ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="data:ContractAuditEntry">
+                            <Border Background="{StaticResource BgInputBrush}" Padding="12,9" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="1.2*,1.1*,0.9*,1.7*" ColumnSpacing="10">
+                                    <TextBlock Text="{Binding OccurredAt, StringFormat={}{0:yyyy-MM-dd HH:mm}}" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ContractNumber}" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding EventType}" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding ChangedFields}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border x:Name="LogEmpty" IsVisible="False" Background="{StaticResource BgInputBrush}" CornerRadius="5" Padding="20,30">
+                        <TextBlock Text="No contract activity matches these filters." TextAlignment="Center" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                    </Border>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

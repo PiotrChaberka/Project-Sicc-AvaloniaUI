@@ -1,6 +1,14 @@
 # Changelog
 
-## 2026-12-31 - Contractor management
+## 1.1.0 - 2026-12-31 - Contracts, history and products
+
+- Implemented contract and product creation, editing, search, validation and confirmed deletion.
+- Linked contracts to existing contractor profiles; added active/upcoming and archive filters.
+- Connected history, date/search filters, CSV export and persistent contract activity logging.
+- Replaced placeholder connection badges with live module connection counts.
+- Centralised the application version in the .csproj and display it consistently on Home and the sidebar.
+
+## 1.0.0 - 2026-12-31 - Contractor management
 
 - Connected the contractor directory and create, edit, and delete workflows to PostgreSQL using Entity Framework Core.
 - Added optional tax identifier and billing address details, directory filtering, input validation, and duplicate-profile checks.

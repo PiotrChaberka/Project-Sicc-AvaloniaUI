@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              d:DesignWidth="1040" d:DesignHeight="720"
-             x:Class="Project_SICC.Views.ContractorsPageView">
+             x:Class="Project_SICC.Views.ContractorsPageView" Loaded="OnLoaded">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel MaxWidth="980"
@@ -20,8 +20,8 @@
                                Classes="pageSubtitle"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
-                    <TextBlock Text="Profiles connected" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                    <Ellipse x:Name="ContractorsDbIndicator" Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ContractorsDbStatus" Text="Checking..." FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
                 </StackPanel>
             </Grid>
 
@@ -128,7 +128,7 @@
                                        FontSize="16"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource TextPrimaryBrush}"/>
-                            <TextBlock Text="Past agreements, filters, and export prep."
+                            <TextBlock Text="Archived agreements, contract activity, and CSV export."
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        FontSize="13"
                                        LineHeight="19"

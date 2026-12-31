@@ -2,6 +2,10 @@ A proof of concept locally hosted Simple Invoicing and Customer Creator (SICC), 
 
 Project board: https://trello.com/b/1GgJVwFY/project-agenda
 
+## Versioning
+
+SICC follows semantic versioning: increment the patch for fixes, the minor version for backward-compatible features, and the major version for breaking changes. Set the version in the project file and record each milestone in CHANGELOG.md before committing.
+
 ## Current Features
 
 - **Home** — Overview of available sections and upcoming workflow stages.
@@ -10,19 +14,18 @@ Project board: https://trello.com/b/1GgJVwFY/project-agenda
   - Look up clients with an explicit **By ID** / **By PESEL** mode selector to prevent numeric collisions between the two fields.
   - Edit existing records with automatic tax recalculation and an inline delete confirmation step.
   - In-page status banner for validation, database errors, and action confirmations.
-- **Contractors** (contact profiles connected to PostgreSQL; remaining workflows pending):
-  - **Contractor Details** — matches the `Contractors` table (`Name`, `Company`, `Email`, `PhoneNumber`).
-  - **Contracts** — matches the `Contracts` table (`ContractorID`, `ContractNumber`, `StartDate`, `EndDate`, `Value`, `IsActive`).
-  - **Contracts History** — filter bar and archive table layout with placeholder spreadsheet export action.
-  - **Products** — matches the `Products` table (`Company`, `ProductName`, `SuggestedPrice`, `Comment`).
+- **Contractors** (four database-backed modules, with connection counts displayed on the Home and Contractors pages):
+  - **Contractor Details** - create, filter, edit and safely delete contact profiles with optional tax and billing details.
+  - **Contracts** - create, filter, edit, archive, reactivate and delete agreements linked to contractors.
+  - **Contracts History** - filter archived/expired agreements by dates, status and search, export filtered rows to CSV, and review persistent contract activity.
+  - **Products** - create, filter, edit and delete supplier products and services with suggested prices and optional comments.
 
 ## Contractor database migration
 
-After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema.
+After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted.
 
 ## Planned Features
 
-- Wire up PostgreSQL CRUD for `Contracts` and `Products`.
 - Export database records to spreadsheets.
 - Generate downloadable invoices (*faktura*) populated from database records.
 

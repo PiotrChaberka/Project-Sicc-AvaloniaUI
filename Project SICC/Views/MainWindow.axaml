@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:Project_SICC"
         xmlns:vm="using:Project_SICC.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -151,7 +152,7 @@
                                        FontSize="12"
                                        FontWeight="Medium"
                                        Foreground="{StaticResource TextSecondaryBrush}"/>
-                            <TextBlock Text="v1.0.0"
+                            <TextBlock Text="{x:Static app:AppVersion.Display}"
                                        FontSize="11"
                                        Foreground="{StaticResource TextMutedBrush}"/>
                         </StackPanel>

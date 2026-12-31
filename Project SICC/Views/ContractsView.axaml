@@ -1,13 +1,9 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="720"
-             x:Class="Project_SICC.Views.ContractsView">
-
+             xmlns:data="using:Project_SICC.Data"
+             x:Class="Project_SICC.Views.ContractsView" Loaded="OnLoaded">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel MaxWidth="1120" Margin="32,28,32,32" Spacing="20">
-
             <StackPanel Spacing="10">
                 <Button Classes="ghost" Click="OnBackClick" HorizontalAlignment="Left" Padding="8,5" Margin="-8,0,0,0">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -15,92 +11,107 @@
                         <TextBlock Text="Contractors" FontSize="12.5"/>
                     </StackPanel>
                 </Button>
-
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Contracts" Classes="pageTitle"/>
-                        <TextBlock Text="Manage active agreements linked to contractors." Classes="pageSubtitle"/>
+                        <TextBlock Text="Manage agreements linked to contractors." Classes="pageSubtitle" TextWrapping="Wrap"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
-                        <TextBlock Text="DB pending" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                        <Ellipse x:Name="DbIndicator" Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DbStatus" Text="Not loaded" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
                     </StackPanel>
                 </Grid>
             </StackPanel>
-
+            <Border x:Name="StatusBanner" IsVisible="False" CornerRadius="6" BorderThickness="1" Padding="14,10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <TextBlock x:Name="StatusText" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Classes="ghost" Click="OnDismissStatusClick" Padding="4" ToolTip.Tip="Dismiss">
+                        <PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12"/>
+                    </Button>
+                </Grid>
+            </Border>
             <Grid ColumnDefinitions="1*, 1.2*" ColumnSpacing="16">
                 <Border Grid.Column="0" Classes="card">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="New Contract" Classes="sectionTitle"/>
+                    <StackPanel x:Name="FormPanel" Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <StackPanel Spacing="2">
+                                <TextBlock x:Name="FormTitle" Text="New Contract" Classes="sectionTitle"/>
+                                <TextBlock x:Name="FormHint" Text="ID is generated automatically." Classes="caption"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="ghost" Content="New / Clear" Click="OnNewClick"/>
+                        </Grid>
                         <Border Classes="divider"/>
-
                         <StackPanel Spacing="5">
-                            <TextBlock Text="Contractor ID *" Classes="fieldLabel"/>
-                            <TextBox Classes="input" Watermark="Numeric contractor ID"/>
+                            <TextBlock Text="Contractor *" Classes="fieldLabel"/>
+                            <ComboBox x:Name="ContractorInput" HorizontalAlignment="Stretch" PlaceholderText="Select a contractor">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="data:ContractorOption"><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock x:Name="ContractorHint" Text="Create a contractor profile first if the list is empty." Classes="caption" TextWrapping="Wrap"/>
                         </StackPanel>
-
-                        <StackPanel Spacing="5">
-                            <TextBlock Text="Contract Number *" Classes="fieldLabel"/>
-                            <TextBox Classes="input" Watermark="CTR-2026-001"/>
-                        </StackPanel>
-
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                            <StackPanel Grid.Column="0" Spacing="5">
-                                <TextBlock Text="Start Date *" Classes="fieldLabel"/>
-                                <DatePicker HorizontalAlignment="Stretch"/>
+                        <StackPanel Spacing="5"><TextBlock Text="Contract Number *" Classes="fieldLabel"/><TextBox x:Name="NumberInput" Classes="input" Watermark="CTR-2026-001" MaxLength="120"/></StackPanel>
+                        <StackPanel Spacing="5"><TextBlock Text="Start Date *" Classes="fieldLabel"/><DatePicker x:Name="StartInput" HorizontalAlignment="Stretch"/></StackPanel>
+                        <StackPanel Spacing="5"><TextBlock Text="End Date *" Classes="fieldLabel"/><DatePicker x:Name="EndInput" HorizontalAlignment="Stretch"/></StackPanel>
+                        <StackPanel Spacing="5"><TextBlock Text="Value *" Classes="fieldLabel"/><TextBox x:Name="ValueInput" Classes="input" Watermark="12500.00" MaxLength="30"/></StackPanel>
+                        <CheckBox x:Name="ActiveInput" Content="Active (uncheck to archive)" IsChecked="True"/>
+                        <TextBlock Text="Expired contracts are automatically shown in history." Classes="caption" TextWrapping="Wrap"/>
+                        <Border x:Name="DeleteConfirmBar" IsVisible="False" Background="{StaticResource DangerSoftBrush}"
+                                BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Permanently delete this contract?" FontSize="13" TextWrapping="Wrap"/>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <Button Classes="secondary" Content="Keep" Click="OnCancelDeleteClick" HorizontalAlignment="Stretch"/>
+                                    <Button Grid.Column="1" Classes="dangerSolid" Content="Confirm Delete" Click="OnConfirmDeleteClick" HorizontalAlignment="Stretch"/>
+                                </Grid>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="5">
-                                <TextBlock Text="End Date *" Classes="fieldLabel"/>
-                                <DatePicker HorizontalAlignment="Stretch"/>
-                            </StackPanel>
+                        </Border>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Button x:Name="DeleteButton" Classes="danger" IsVisible="False" Content="Delete" Click="OnDeleteClick"/>
+                            <Button x:Name="SaveButton" Grid.Column="1" Classes="primary" Content="Save Contract" Click="OnSaveClick" HorizontalAlignment="Stretch"/>
                         </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <StackPanel Grid.Column="0" Spacing="5">
-                                <TextBlock Text="Value *" Classes="fieldLabel"/>
-                                <TextBox Classes="input" Watermark="12500.00"/>
-                            </StackPanel>
-                            <CheckBox Grid.Column="1" Content="Active" IsChecked="True" VerticalAlignment="Bottom" Margin="0,0,0,7"/>
-                        </Grid>
-
-                        <Button Classes="primary"
-                                IsEnabled="False"
-                                HorizontalAlignment="Stretch"
-                                Margin="0,4,0,0"
-                                Content="Save Contract"
-                                ToolTip.Tip="Connect AppDbContext.Contracts to enable saving"/>
                     </StackPanel>
                 </Border>
-
-                <Border Grid.Column="1" Classes="card">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="Active Agreements" Classes="sectionTitle"/>
+                <Border Grid.Column="1" Classes="card" VerticalAlignment="Top">
+                    <StackPanel x:Name="DirectoryPanel" Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Agreements" Classes="sectionTitle"/>
+                                <TextBlock x:Name="DirectoryCount" Text="Loading..." Classes="caption"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="secondary" Content="Refresh" Click="OnRefreshClick"/>
+                        </Grid>
                         <Border Classes="divider"/>
-
-                        <TextBox Classes="input" Watermark="Search by contract number or contractor"/>
-
-                        <StackPanel Spacing="0">
-                            <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="12,9">
-                                <Grid ColumnDefinitions="1.1*, 1*, 1*, 0.8*, 0.65*" ColumnSpacing="8">
-                                    <TextBlock Grid.Column="0" Text="Number" Classes="tableHeader"/>
-                                    <TextBlock Grid.Column="1" Text="Contractor" Classes="tableHeader"/>
-                                    <TextBlock Grid.Column="2" Text="Period" Classes="tableHeader"/>
-                                    <TextBlock Grid.Column="3" Text="Value" Classes="tableHeader"/>
-                                    <TextBlock Grid.Column="4" Text="Status" Classes="tableHeader"/>
-                                </Grid>
-                            </Border>
-
-                            <Border Background="{StaticResource BgInputBrush}"
-                                    BorderBrush="{StaticResource BorderSubtleBrush}"
-                                    BorderThickness="1,0,1,1"
-                                    CornerRadius="0,0,5,5"
-                                    Padding="24,48">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                    <TextBlock Text="No contracts loaded" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Connect AppDbContext.Contracts to display records." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
+                        <TextBox x:Name="FilterInput" Classes="input" Watermark="Search by number or contractor" TextChanged="OnFilterChanged"/>
+                        <ComboBox x:Name="ListFilter" SelectedIndex="0" SelectionChanged="OnListFilterChanged" HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="Current and upcoming"/><ComboBoxItem Content="All contracts"/><ComboBoxItem Content="Archived and expired"/>
+                        </ComboBox>
+                        <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="12,9">
+                            <Grid ColumnDefinitions="1.0*,1.2*,1.2*,0.75*,0.7*" ColumnSpacing="8">
+                                <TextBlock Grid.Column="0" Text="Number" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="1" Text="Contractor" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="2" Text="Period" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="3" Text="Value" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="4" Text="Status" Classes="tableHeader"/>
+                            </Grid>
+                        </Border>
+                        <ListBox x:Name="DirectoryList" MaxHeight="540" SelectionChanged="OnDirectorySelectionChanged"
+                                 Background="{StaticResource BgInputBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,8"/></Style></ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="data:ContractRow">
+                                    <Grid ColumnDefinitions="1.0*,1.2*,1.2*,0.75*,0.7*" ColumnSpacing="8">
+                                        <TextBlock Grid.Column="0" Text="{Binding ContractNumber}" FontSize="12.5" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding ContractorName}" FontSize="12.5" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Period}" FontSize="11.5" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding ValueText}" FontSize="12.5" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding Status}" FontSize="11.5" TextWrapping="Wrap"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Border x:Name="EmptyState" IsVisible="False" Background="{StaticResource BgInputBrush}" CornerRadius="5" Padding="16,30">
+                            <TextBlock x:Name="EmptyText" Text="No records found." FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </Border>
+                        <TextBlock Text="Select a record to edit or delete it." Classes="caption" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
             </Grid>

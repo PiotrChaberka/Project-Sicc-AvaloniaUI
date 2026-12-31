@@ -9,6 +9,7 @@ namespace Project_SICC.Data
         public DbSet<Contractor> Contractors { get; set; }
         public DbSet<Contract> Contracts { get; set; }
         public DbSet<Product> Products { get; set; }
+        public DbSet<ContractAuditEntry> ContractAuditEntries { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -27,6 +28,9 @@ namespace Project_SICC.Data
             modelBuilder.Entity<Contractor>().ToTable("Contractors");
             modelBuilder.Entity<Contract>().ToTable("Contracts");
             modelBuilder.Entity<Product>().ToTable("Products");
+            modelBuilder.Entity<ContractAuditEntry>().ToTable("ContractAuditEntries");
+            modelBuilder.Entity<ContractAuditEntry>().HasIndex(e => e.ContractID);
+            modelBuilder.Entity<ContractAuditEntry>().HasIndex(e => e.OccurredAt);
 
             modelBuilder.Entity<Contract>()
                 .HasOne(c => c.Contractor)
