@@ -50,6 +50,7 @@ internal static class Program
         try
         {
             VerifyWriters(dir).GetAwaiter().GetResult();
+            VerifyTaxRules();
             var connection=Environment.GetEnvironmentVariable("SICC_EXPORT_TEST_CONNECTION");
             if(!string.IsNullOrWhiteSpace(connection))
             {
@@ -60,6 +61,7 @@ internal static class Program
                 var service=new SpreadsheetExportService(()=>new AppDbContext(options));
                 VerifyDatabase(options,service).GetAwaiter().GetResult();
                 VerifyUi(service);
+                VerifyClientTaxUi(options);
             }
             else Console.WriteLine("SKIP: PostgreSQL and UI checks (SICC_EXPORT_TEST_CONNECTION not provided).");
             Console.WriteLine($"Passed {_passed} checks.");
@@ -68,6 +70,70 @@ internal static class Program
         }
         finally { Directory.Delete(dir,true); }
     }
+
+    private static void VerifyTaxRules()
+    {
+        Check(ClientTaxRules.Resolve(100.50m,true,"19",null)==19.10m,"Default estimate rounds to cents");
+        Check(ClientTaxRules.Resolve(100.50m,true,"12,5",null)==12.56m,"Custom comma decimal rate");
+        Check(ClientTaxRules.Resolve(100m,false,"99","7,25")==7.25m,"Manual amount independent of rate");
+        Check(ClientTaxRules.Resolve(100m,false,null,"0")==0m,"Zero tax accepted");
+        Check(CatalogRules.ParseMoney("100,50","Revenue")==100.50m,"Comma decimal not treated as thousands");
+        foreach(var invalid in new[]{"-1","101","12,34567","12.5,2"})
+        {
+            try { ClientTaxRules.Resolve(100m,true,invalid,null); Check(false,"Invalid rate rejected"); }
+            catch(CatalogValidationException) { Check(true,"Invalid tax rate rejected"); }
+        }
+        foreach(var invalid in new[]{"-1","12.345","no amount"})
+        {
+            try { ClientTaxRules.Resolve(100m,false,null,invalid); Check(false,"Invalid amount rejected"); }
+            catch(CatalogValidationException) { Check(true,"Invalid tax amount rejected"); }
+        }
+    }
+
+    private static void VerifyClientTaxUi(DbContextOptions<AppDbContext> options)
+    {
+        var v=new ClientsPageView(()=>new AppDbContext(options));
+        T C<T>(string name) where T:Control=>v.FindControl<T>(name)!;
+        void Click(string name)=>C<Button>(name).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        void Pump(){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+        void Wait(Func<bool> done,string name){var sw=Stopwatch.StartNew();while(!done()&&sw.Elapsed<TimeSpan.FromSeconds(15))Pump();Check(done(),name);}
+        var window=new Window{Width=1000,Height=760,Content=v,ShowActivated=false,ShowInTaskbar=false,Position=new PixelPoint(-10000,-10000),SystemDecorations=SystemDecorations.None};
+        window.Show();window.UpdateLayout();
+        try
+        {
+            C<TextBox>("Add_Revenue").Text="100,50";
+            Wait(()=>C<TextBox>("Add_TaxAmount").Text=="19.10","Default rate populates the new tax amount");
+            C<TextBox>("Add_TaxRate").Text="12,5";
+            Wait(()=>C<TextBox>("Add_TaxAmount").Text=="12.56","Custom rate recalculates new client estimate");
+            C<ComboBox>("Add_TaxMode").SelectedIndex=1;
+            Check(!C<TextBox>("Add_TaxAmount").IsReadOnly,"Manual amount is editable");
+            C<TextBox>("Add_TaxAmount").Text="7,25";C<TextBox>("Add_Revenue").Text="125,50";Pump();
+            Check(C<TextBox>("Add_TaxAmount").Text=="7,25","Manual amount is not overwritten by revenue edits");
+            C<TextBox>("Add_Name").Text="Fixture";C<TextBox>("Add_Surname").Text="Tax";
+            C<TextBox>("Add_PESEL").Text="00000000001";C<TextBox>("Add_Address").Text="Synthetic";C<TextBox>("Add_CompanyType").Text="Test";
+            Click("AddClientButton");Wait(()=>C<TextBlock>("StatusText").Text?.StartsWith("Added Fixture",StringComparison.Ordinal)==true,"New manual tax record saves");
+            int id;
+            using(var db=new AppDbContext(options)){var client=db.Clients.Single(x=>x.PESEL=="00000000001");id=client.Id;Check(client.Revenue==125.50m && client.Tax==7.25m,"Saved record stores exact comma-decimal amount");}
+            C<TextBox>("Search_Id").Text=id.ToString(CultureInfo.InvariantCulture);Click("SearchButton");
+            Wait(()=>C<Border>("Search_ResultPanel").IsVisible,"Find saved tax record");
+            Click("EditButton");Pump();
+            Check(C<ComboBox>("Edit_TaxMode").SelectedIndex==1&&decimal.Parse(C<TextBox>("Edit_TaxAmount").Text!,CultureInfo.InvariantCulture)==7.25m,"Existing tax reopened without recalculation");
+            C<TextBox>("Edit_Revenue").Text="150,00";Pump();
+            Check(decimal.Parse(C<TextBox>("Edit_TaxAmount").Text!,CultureInfo.InvariantCulture)==7.25m,"Editing revenue preserves stored tax");
+            C<TextBox>("Edit_TaxAmount").Text="-1";Click("SaveClientButton");
+            Wait(()=>C<TextBlock>("StatusText").Text?.Contains("non-negative")==true,"Negative custom tax rejected");
+            using(var db=new AppDbContext(options))Check(db.Clients.Single(x=>x.Id==id).Tax==7.25m,"Rejected update preserves tax");
+            C<TextBox>("Edit_TaxAmount").Text="9,99";Click("SaveClientButton");
+            Wait(()=>!C<Border>("EditPanel").IsVisible,"Custom edited tax saves");
+            using(var db=new AppDbContext(options))Check(db.Clients.Single(x=>x.Id==id).Tax==9.99m,"Edited manual tax persists");
+            Click("EditButton");Pump();C<ComboBox>("Edit_TaxMode").SelectedIndex=0;
+            C<TextBox>("Edit_TaxRate").Text="10";Wait(()=>C<TextBox>("Edit_TaxAmount").Text=="15.00","Edit rate calculates using updated revenue");
+            Click("SaveClientButton");Wait(()=>!C<Border>("EditPanel").IsVisible,"Rate-based update saves");
+            using(var db=new AppDbContext(options))Check(db.Clients.Single(x=>x.Id==id).Tax==15m,"Rate-based amount persists in same Tax field");
+        }
+        finally{window.Close();}
+    }
+
 
     private static async Task VerifyWriters(string dir)
     {
@@ -115,6 +181,23 @@ internal static class Program
         var malformed=new[]{new Row(new object?[]{1,new string('X',32768),"Demo","",null,null,null,null})};
         try{await SpreadsheetFileWriter.WriteAsync(xlsx,dataset,new[]{1},malformed,false,';',true,CancellationToken.None);Check(false,"Invalid Excel row");}
         catch(InvalidDataException){Check(File.Exists(xlsx)&&!Directory.GetFiles(dir,"*.tmp").Any(),"Failed write preserves existing workbook and removes temporary file");}
+        // Representative larger local dataset: verify the export includes all rows,
+        // not just the first eight preview records, in both formats.
+        var largeRows = Enumerable.Range(1, 25000).Select(i => new Row(new object?[]{i,"Synthetic "+i,"Test","Demo",12.34m,null,null,null})).ToArray();
+        var timer=Stopwatch.StartNew();
+        var largeCsv=Path.Combine(dir,"large.csv");
+        await SpreadsheetFileWriter.WriteAsync(largeCsv,dataset,new[]{0,1,4},largeRows,true,';',false,CancellationToken.None);
+        Check(File.ReadLines(largeCsv).Count()==25001,"CSV exports all 25,000 synthetic rows");
+        var largeXlsx=Path.Combine(dir,"large.xlsx");
+        await SpreadsheetFileWriter.WriteAsync(largeXlsx,dataset,new[]{0,1,4},largeRows,false,';',false,CancellationToken.None);
+        using (var zip=ZipFile.OpenRead(largeXlsx))
+        using (var stream=zip.GetEntry("xl/worksheets/sheet1.xml")!.Open())
+        {
+            XNamespace ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            Check(XDocument.Load(stream).Descendants(ns+"row").Count()==25001,"XLSX exports all 25,000 synthetic rows");
+        }
+        Console.WriteLine($"25,000-row file checks completed in {timer.Elapsed.TotalSeconds:F2}s.");
+
     }
 
     private static async Task VerifyDatabase(DbContextOptions<AppDbContext> options,SpreadsheetExportService service)
@@ -160,7 +243,7 @@ internal static class Program
         AppBuilder.Configure<ReviewApp>().UsePlatformDetect().SetupWithoutStarting();
         var nav=new MainWindowViewModel();nav.NavigateToSpreadsheetExport();
         Check(nav.CurrentPage is SpreadsheetExportViewModel&&nav.SelectedListItem?.Label=="Spreadsheet export","Home navigation selects exporter sidebar item");
-        Check(AppVersion.Display.StartsWith("v1.3.0"),"Version display derives from the project assembly");
+        Check(AppVersion.Display == $"v{typeof(AppVersion).Assembly.GetName().Version!.ToString(3)}","Version display derives from the project assembly");
         var v=new SpreadsheetExportView(service);
         T C<T>(string name) where T:Control=>v.FindControl<T>(name)!;
         var window=new Window{Width=1000,Height=760,Content=v,ShowActivated=false,ShowInTaskbar=false,Position=new PixelPoint(-10000,-10000),SystemDecorations=SystemDecorations.None};

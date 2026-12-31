@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 - 2026-12-31 - Custom client tax estimates
+
+- Added custom tax amount and editable tax rate modes on both Add Client and Edit Client; retained 19% as the initial example rate, not a statutory tax calculation.
+- Save the chosen amount to the existing Tax field. Opening a stored record preserves its tax amount; a revenue edit does not silently overwrite a manual amount.
+- Accept dot or comma decimal separators without interpreting a comma as a thousands separator; validate non-negative money values, rate bounds and precision.
+- Verified client create/edit in isolated PostgreSQL, extended regression coverage, and validated 25,000 synthetic rows in both export formats.
+- Roadmapped separate seller/business-buyer profiles, simplified sales ledger, year-specific quarterly limits and optional settings-controlled visibility.
+
 ## 1.3.0 - 2026-12-31 - Working spreadsheet exporter
 
 - Connected all six export datasets to PostgreSQL using explicit read-only projections, with search, typed sorting, status and date filters, a live snapshot, refresh and record counts.

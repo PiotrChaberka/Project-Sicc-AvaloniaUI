@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -21,30 +21,28 @@ namespace Project_SICC.Views
         }
 
         private int? _currentSelectedId = null;
+        private decimal _selectedRevenue, _selectedTax;
+        private readonly Func<AppDbContext> _createContext;
 
-        public ClientsPageView()
+        public ClientsPageView() : this(() => new AppDbContext()) { }
+
+        internal ClientsPageView(Func<AppDbContext> createContext)
         {
+            _createContext = createContext;
             InitializeComponent();
 
             EditPanel.IsVisible = false;
             DeleteConfirmBar.IsVisible = false;
-            Add_Revenue.TextChanged += Add_Revenue_TextChanged;
-            Edit_Revenue.TextChanged += Edit_Revenue_TextChanged;
-        }
-
-        private static bool TryParseDecimalFlexible(string? input, out decimal value)
-        {
-            value = 0;
-            if (string.IsNullOrWhiteSpace(input)) return false;
-
-            var trimmed = input.Trim();
-            if (decimal.TryParse(trimmed, NumberStyles.Number, CultureInfo.InvariantCulture, out value))
-                return true;
-
-            if (decimal.TryParse(trimmed, NumberStyles.Number, CultureInfo.GetCultureInfo("pl-PL"), out value))
-                return true;
-
-            return decimal.TryParse(trimmed, NumberStyles.Any, CultureInfo.CurrentCulture, out value);
+            Add_Revenue.TextChanged += (_, _) => UpdateTaxControls(true);
+            Add_TaxRate.TextChanged += (_, _) => UpdateTaxControls(true);
+            Add_TaxAmount.TextChanged += (_, _) => UpdateTaxControls(true);
+            Add_TaxMode.SelectionChanged += (_, _) => UpdateTaxControls(true);
+            Edit_Revenue.TextChanged += (_, _) => UpdateTaxControls(false);
+            Edit_TaxRate.TextChanged += (_, _) => UpdateTaxControls(false);
+            Edit_TaxAmount.TextChanged += (_, _) => UpdateTaxControls(false);
+            Edit_TaxMode.SelectionChanged += (_, _) => UpdateTaxControls(false);
+            UpdateTaxControls(true);
+            UpdateTaxControls(false);
         }
 
         private static string GetInitials(string name, string surname)
@@ -55,48 +53,62 @@ namespace Project_SICC.Views
             return string.IsNullOrEmpty(initials) ? "CL" : initials;
         }
 
-        private void Add_Revenue_TextChanged(object? sender, TextChangedEventArgs e)
+        private bool TryGetTax(bool adding, out decimal revenue, out decimal tax, out string error)
         {
-            var raw = Add_Revenue.Text;
-            if (string.IsNullOrWhiteSpace(raw))
+            revenue = tax = 0;
+            error = "";
+            try
             {
-                Add_TaxPreview.Text = "$0.00";
-                Add_TaxPreview.Foreground = FindBrush("TextSecondaryBrush");
-                return;
+                revenue = CatalogRules.ParseMoney((adding ? Add_Revenue : Edit_Revenue).Text, "Revenue");
+                var calculate = (adding ? Add_TaxMode : Edit_TaxMode).SelectedIndex == 0;
+                tax = ClientTaxRules.Resolve(revenue, calculate,
+                    (adding ? Add_TaxRate : Edit_TaxRate).Text,
+                    (adding ? Add_TaxAmount : Edit_TaxAmount).Text);
+                return true;
             }
-
-            if (TryParseDecimalFlexible(raw, out var revenue) && revenue >= 0)
+            catch (CatalogValidationException ex)
             {
-                var tax = Math.Round(revenue * 0.19m, 2);
-                Add_TaxPreview.Text = $"${tax:F2}";
-                Add_TaxPreview.Foreground = FindBrush("SuccessBrush");
+                error = ex.Message;
+                return false;
+            }
+        }
+
+        private void UpdateTaxControls(bool adding)
+        {
+            var revenueBox = adding ? Add_Revenue : Edit_Revenue;
+            var mode = adding ? Add_TaxMode : Edit_TaxMode;
+            var ratePanel = adding ? Add_RatePanel : Edit_RatePanel;
+            var amount = adding ? Add_TaxAmount : Edit_TaxAmount;
+            var hint = adding ? Add_TaxHint : Edit_TaxHint;
+            bool calculate = mode.SelectedIndex == 0;
+            ratePanel.IsVisible = calculate;
+            amount.IsReadOnly = calculate;
+
+            bool valid = TryGetTax(adding, out _, out var tax, out var error);
+            if (calculate)
+            {
+                string output = valid ? tax.ToString("0.00", CultureInfo.InvariantCulture) : "";
+                if (amount.Text != output) amount.Text = output;
+            }
+            if (valid)
+            {
+                hint.Text = calculate ? "Estimated amount from your rate. This is not a statutory tax calculation."
+                    : "Custom amount will be saved as entered. Changing revenue does not replace it.";
+                hint.Foreground = FindBrush("TextSecondaryBrush");
+            }
+            else if (string.IsNullOrWhiteSpace(revenueBox.Text) || !calculate && string.IsNullOrWhiteSpace(amount.Text))
+            {
+                hint.Text = calculate ? "Enter revenue and your tax rate to calculate an estimate."
+                    : "Enter revenue and the exact tax amount (zero is allowed).";
+                hint.Foreground = FindBrush("TextSecondaryBrush");
             }
             else
             {
-                Add_TaxPreview.Text = "Invalid";
-                Add_TaxPreview.Foreground = FindBrush("DangerBrush");
+                hint.Text = error;
+                hint.Foreground = FindBrush("WarningBrush");
             }
         }
 
-        private void Edit_Revenue_TextChanged(object? sender, TextChangedEventArgs e)
-        {
-            UpdateEditTax();
-        }
-
-        private void UpdateEditTax()
-        {
-            if (TryParseDecimalFlexible(Edit_Revenue.Text, out var revenue) && revenue >= 0)
-            {
-                var tax = Math.Round(revenue * 0.19m, 2);
-                Edit_Tax.Text = $"${tax:F2}";
-                Edit_Tax.Foreground = FindBrush("SuccessBrush");
-            }
-            else
-            {
-                Edit_Tax.Text = "Invalid";
-                Edit_Tax.Foreground = FindBrush("DangerBrush");
-            }
-        }
 
         private async void OnAddClientClick(object? sender, RoutedEventArgs e)
         {
@@ -109,7 +121,7 @@ namespace Project_SICC.Views
                 string pesel = Add_PESEL.Text?.Trim() ?? "";
                 string address = Add_Address.Text?.Trim() ?? "";
                 string companyType = Add_CompanyType.Text?.Trim() ?? "";
-                string revenueStr = Add_Revenue.Text?.Trim() ?? "";
+
 
                 if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(surname) ||
                     string.IsNullOrWhiteSpace(pesel) || string.IsNullOrWhiteSpace(address) ||
@@ -119,21 +131,13 @@ namespace Project_SICC.Views
                     return;
                 }
 
-                if (!TryParseDecimalFlexible(revenueStr, out var revenue))
+                if (!TryGetTax(true, out var revenue, out var tax, out var error))
                 {
-                    ShowMessage("Revenue must be a valid number.", MessageKind.Warning);
+                    ShowMessage(error, MessageKind.Warning);
                     return;
                 }
 
-                if (revenue < 0)
-                {
-                    ShowMessage("Revenue cannot be negative.", MessageKind.Warning);
-                    return;
-                }
-
-                decimal tax = Math.Round(revenue * 0.19m, 2);
-
-                using var db = new AppDbContext();
+                using var db = _createContext();
 
                 var existingClient = await db.Clients.FirstOrDefaultAsync(c => c.PESEL == pesel);
                 if (existingClient != null)
@@ -222,7 +226,7 @@ namespace Project_SICC.Views
                         return;
                     }
 
-                    using var db = new AppDbContext();
+                    using var db = _createContext();
                     client = await db.Clients.FindAsync(searchId);
                     notFoundMessage = $"No client found with ID #{searchId}.";
                 }
@@ -234,7 +238,7 @@ namespace Project_SICC.Views
                         return;
                     }
 
-                    using var db = new AppDbContext();
+                    using var db = _createContext();
                     client = await db.Clients.FirstOrDefaultAsync(c => c.PESEL == searchInput);
                     notFoundMessage = $"No client found with PESEL '{searchInput}'.";
                 }
@@ -276,6 +280,8 @@ namespace Project_SICC.Views
         private void PopulateClientDisplay(Client client)
         {
             _currentSelectedId = client.Id;
+            _selectedRevenue = client.Revenue;
+            _selectedTax = client.Tax;
 
             Display_Initials.Text = GetInitials(client.Name, client.Surname);
             Display_FullName.Text = $"{client.Name} {client.Surname}";
@@ -312,8 +318,12 @@ namespace Project_SICC.Views
             Edit_PESEL.Text = Display_PESEL.Text;
             Edit_Address.Text = Display_Address.Text;
             Edit_CompanyType.Text = Display_CompanyType.Text;
-            Edit_Revenue.Text = Display_Revenue.Text?.TrimStart('$') ?? "";
-            UpdateEditTax();
+            // Reopen in manual mode to preserve the stored tax amount, not the historic default.
+            Edit_TaxMode.SelectedIndex = 1;
+            Edit_TaxRate.Text = ClientTaxRules.DefaultRate.ToString(CultureInfo.InvariantCulture);
+            Edit_Revenue.Text = _selectedRevenue.ToString(CultureInfo.InvariantCulture);
+            Edit_TaxAmount.Text = _selectedTax.ToString(CultureInfo.InvariantCulture);
+            UpdateTaxControls(false);
 
             DeleteConfirmBar.IsVisible = false;
             EditPanel.IsVisible = true;
@@ -330,7 +340,7 @@ namespace Project_SICC.Views
                     return;
                 }
 
-                using var db = new AppDbContext();
+                using var db = _createContext();
                 var client = await db.Clients.FindAsync(_currentSelectedId.Value);
 
                 if (client == null)
@@ -344,7 +354,7 @@ namespace Project_SICC.Views
                 string pesel = Edit_PESEL.Text?.Trim() ?? "";
                 string address = Edit_Address.Text?.Trim() ?? "";
                 string companyType = Edit_CompanyType.Text?.Trim() ?? "";
-                string revenueStr = Edit_Revenue.Text?.Trim() ?? "";
+
 
                 if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(surname) ||
                     string.IsNullOrWhiteSpace(pesel) || string.IsNullOrWhiteSpace(address) ||
@@ -354,9 +364,9 @@ namespace Project_SICC.Views
                     return;
                 }
 
-                if (!TryParseDecimalFlexible(revenueStr, out var revenue) || revenue < 0)
+                if (!TryGetTax(false, out var revenue, out var tax, out var error))
                 {
-                    ShowMessage("Revenue must be a valid non-negative number.", MessageKind.Warning);
+                    ShowMessage(error, MessageKind.Warning);
                     return;
                 }
 
@@ -376,7 +386,7 @@ namespace Project_SICC.Views
                 client.Address = address;
                 client.CompanyType = companyType;
                 client.Revenue = revenue;
-                client.Tax = Math.Round(revenue * 0.19m, 2);
+                client.Tax = tax;
 
                 await db.SaveChangesAsync();
 
@@ -422,7 +432,7 @@ namespace Project_SICC.Views
                     return;
                 }
 
-                using var db = new AppDbContext();
+                using var db = _createContext();
                 var client = await db.Clients.FindAsync(_currentSelectedId.Value);
 
                 if (client != null)
@@ -510,8 +520,10 @@ namespace Project_SICC.Views
             Add_Address.Text = "";
             Add_CompanyType.Text = "";
             Add_Revenue.Text = "";
-            Add_TaxPreview.Text = "$0.00";
-            Add_TaxPreview.Foreground = FindBrush("TextSecondaryBrush");
+            Add_TaxMode.SelectedIndex = 0;
+            Add_TaxRate.Text = ClientTaxRules.DefaultRate.ToString(CultureInfo.InvariantCulture);
+            Add_TaxAmount.Text = "";
+            UpdateTaxControls(true);
         }
     }
 }

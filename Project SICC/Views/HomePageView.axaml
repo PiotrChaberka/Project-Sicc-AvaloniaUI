@@ -62,7 +62,7 @@
                                            FontSize="16"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource TextPrimaryBrush}"/>
-                                <TextBlock Text="Add records, search by ID or PESEL, edit details, and preview 19% tax."
+                                <TextBlock Text="Add records, search by ID or PESEL, edit details, and set a custom tax estimate."
                                            FontSize="13"
                                            LineHeight="19"
                                            Foreground="{StaticResource TextSecondaryBrush}"

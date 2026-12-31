@@ -10,9 +10,9 @@ SICC follows semantic versioning: increment the patch for fixes, the minor versi
 
 - **Home** — Overview of available sections and upcoming workflow stages.
 - **Clients** (connected to PostgreSQL via `AppDbContext.Clients`):
-  - Add new clients with live 19% estimated tax preview (supports `.` and `,` decimal separators).
+  - Add new clients with an editable percentage estimate or a custom tax amount (supports `.` and `,` decimal separators). The existing monetary fields keep their currency; the estimate is not a statutory tax computation.
   - Look up clients with an explicit **By ID** / **By PESEL** mode selector to prevent numeric collisions between the two fields.
-  - Edit existing records with automatic tax recalculation and an inline delete confirmation step.
+  - Edit records without silently recalculating the stored tax amount; select percentage mode explicitly to recalculate. An inline confirmation protects deletion.
   - In-page status banner for validation, database errors, and action confirmations.
 - **Contractors** (four database-backed modules, with connection counts displayed on the Home and Contractors pages):
   - **Contractor Details** - create, filter, edit and safely delete contact profiles with optional tax and billing details.
@@ -35,6 +35,8 @@ After backing up an existing database, run `dotnet ef database update` from the 
 ## Planned Features
 
 - Generate downloadable invoices (*faktura*) populated from database records.
+- Settings with own seller profile, business-client support and an independent unregistered activity tools visibility preference.
+- Simplified records: [planned sales ledger and year-specific quarterly limits](https://trello.com/c/Lf7qYhxF). Track amounts due from the operator's sales separately from payments received, customer revenue and supplier costs. The 2027 unregistered-activity threshold is PLN 11,137.50 per calendar quarter; thresholds vary by year and apply only to unregistered activity.
 
 ## UI & Navigation Structure
 
