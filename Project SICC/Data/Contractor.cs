@@ -5,6 +5,8 @@ namespace Project_SICC.Data
     public class Contractor
     {
         public int ID { get; set; }
+        // Role designation for the operator's own invoice issuer; not legal status.
+        public bool IsIssuer { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Company { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;

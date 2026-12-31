@@ -20,7 +20,7 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Contractor Details" Classes="pageTitle"/>
-                        <TextBlock Text="Manage contractor contact and billing profiles." Classes="pageSubtitle"/>
+                        <TextBlock Text="Manage supplier profiles and designate own invoice issuers." Classes="pageSubtitle"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <Ellipse x:Name="DbIndicator" Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
@@ -51,6 +51,12 @@
                         </Grid>
                         <Border Classes="divider"/>
 
+                        <Border Classes="cardSubtle">
+                            <StackPanel Spacing="6">
+                                <CheckBox x:Name="IssuerInput" Content="Own invoice issuer (seller)"/>
+                                <TextBlock Text="Mark this only if it represents your own seller profile. This is a role, not a legal business status." Classes="caption" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
                         <StackPanel Spacing="5">
                             <TextBlock Text="Full Name *" Classes="fieldLabel"/>
                             <TextBox x:Name="NameInput" Classes="input" Watermark="Anna Nowak" MaxLength="200"/>
@@ -96,7 +102,7 @@
                         <Border x:Name="DeleteConfirmBar" IsVisible="False" Background="{StaticResource DangerSoftBrush}"
                                 BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Permanently delete this contractor? Linked contracts will prevent deletion." FontSize="13" TextWrapping="Wrap"/>
+                                <TextBlock Text="Permanently delete this contractor? Linked records will prevent deletion." FontSize="13" TextWrapping="Wrap"/>
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                                     <Button Classes="secondary" Content="Keep" Click="OnCancelDeleteClick" HorizontalAlignment="Stretch"/>
                                     <Button Grid.Column="1" Classes="dangerSolid" Content="Confirm Delete" Click="OnConfirmDeleteClick" HorizontalAlignment="Stretch"/>
@@ -120,7 +126,7 @@
                             <Button Grid.Column="1" Classes="secondary" Click="OnRefreshClick" Content="Refresh"/>
                         </Grid>
                         <Border Classes="divider"/>
-                        <TextBox x:Name="FilterInput" Classes="input" Watermark="Filter by ID, name, company, email, phone or NIP" TextChanged="OnFilterChanged"/>
+                        <TextBox x:Name="FilterInput" Classes="input" Watermark="Filter by ID, name, company, email, phone, NIP or issuer" TextChanged="OnFilterChanged"/>
 
                         <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="12,9">
                             <Grid ColumnDefinitions="0.4*,1.2*,1.25*,1.05*" ColumnSpacing="8">
@@ -145,6 +151,7 @@
                                         <StackPanel Grid.Column="1" Spacing="2">
                                             <TextBlock Text="{Binding Name}" FontSize="13" TextWrapping="Wrap"/>
                                             <TextBlock Text="{Binding Email}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="OWN ISSUER" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" IsVisible="{Binding IsIssuer}"/>
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" Text="{Binding Company}" FontSize="12.5" TextWrapping="Wrap"/>
                                         <TextBlock Grid.Column="3" Text="{Binding PhoneNumber}" FontSize="12.5" TextWrapping="Wrap"/>

@@ -52,6 +52,7 @@ internal static class Program
         {
             VerifyWriters(dir).GetAwaiter().GetResult();
             VerifyTaxRules();
+            VerifyBusinessRules();
             VerifySettingsStore(dir);
             var connection=Environment.GetEnvironmentVariable("SICC_EXPORT_TEST_CONNECTION");
             DbContextOptions<AppDbContext>? options=null;
@@ -76,6 +77,7 @@ internal static class Program
             {
                 VerifyUi(service);
                 VerifyClientTaxUi(options);
+                VerifyBusinessAndIssuerUi(options,service);
             }
             else Console.WriteLine("SKIP: PostgreSQL and UI checks (SICC_EXPORT_TEST_CONNECTION not provided).");
 
@@ -199,6 +201,131 @@ internal static class Program
                 "Failed save retains existing navigation and allows retry");
         }
         finally {window.Close(); shell.Close();}
+    }
+
+
+    private static void VerifyBusinessRules()
+    {
+        Check(ClientIdentityRules.NormalizeTaxIdentifier("pl 000-000-00-01") == "0000000001", "Polish NIP formatting normalizes without numeric conversion");
+        Check(ClientIdentityRules.NormalizeTaxIdentifier("DE-TEST-123") == "DETEST123", "Other tax identifiers retain country letters");
+        Check(ClientIdentityRules.NormalizeTaxIdentifier("  ") is null, "Tax identifier remains optional");
+        var company = new Client { IsBusiness = true, CompanyName = " Test Buyer ", TaxIdentifier = "PL0000000001",
+            Name = "unused", Surname = "unused", PESEL = "unused", Address = " Synthetic " };
+        ClientIdentityRules.NormalizeAndValidate(company);
+        Check(company.Name == "" && company.Surname == "" && company.PESEL == "" && company.DisplayName == "Test Buyer",
+            "Business normalization clears non-applicable personal identity fields");
+        var person = new Client { Name = " Name ", Surname = " Test ", PESEL = "00000000099", Address = "Test",
+            CompanyType = "Person", CompanyName = "unused", TaxIdentifier = "unused" };
+        ClientIdentityRules.NormalizeAndValidate(person);
+        Check(person.CompanyName is null && person.TaxIdentifier is null && person.DisplayName == "Name Test", "Individual normalization retains personal identity path");
+        try { ClientIdentityRules.NormalizeAndValidate(new Client { IsBusiness = true, Address = "Test" }); Check(false,"Missing company name rejected"); }
+        catch (CatalogValidationException) { Check(true,"Missing company name rejected"); }
+    }
+
+    private static void VerifyBusinessAndIssuerUi(DbContextOptions<AppDbContext> options, SpreadsheetExportService exporter)
+    {
+        var c = new ClientsPageView(()=>new AppDbContext(options));
+        var window = new Window{Width=1000,Height=760,Content=c,ShowActivated=false,ShowInTaskbar=false,Position=new PixelPoint(-10000,-10000),SystemDecorations=SystemDecorations.None};
+        void Pump(){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+        void Wait(Func<bool> done,string name){var sw=Stopwatch.StartNew();while(!done()&&sw.Elapsed<TimeSpan.FromSeconds(15))Pump();Check(done(),name);}
+        T C<T>(string name) where T:Control => c.FindControl<T>(name)!;
+        void CClick(string name)=>C<Button>(name).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        void FillBusiness(string name,string tax)
+        {
+            C<CheckBox>("Add_IsBusiness").IsChecked=true;
+            C<TextBox>("Add_CompanyName").Text=name;
+            C<TextBox>("Add_TaxIdentifier").Text=tax;
+            C<TextBox>("Add_Address").Text="Synthetic address";
+            Pump();
+        }
+        int firstId, secondId, issuerId;
+        window.Show();window.UpdateLayout();
+        try
+        {
+            FillBusiness("Demo Buyer","PL 000-000-00-01");
+            Check(!C<StackPanel>("Add_PersonFields").IsVisible && C<StackPanel>("Add_BusinessFields").IsVisible,"Business creation hides name, surname and PESEL");
+            C<TextBox>("Add_Name").Text="Unused";C<TextBox>("Add_Surname").Text="Unused";C<TextBox>("Add_PESEL").Text="00000000099";
+            CClick("AddClientButton");Wait(()=>C<TextBlock>("StatusText").Text?.StartsWith("Added Demo Buyer",StringComparison.Ordinal)==true && C<Button>("AddClientButton").IsEnabled,"Create business buyer without personal or optional financial inputs");
+            using(var db=new AppDbContext(options))
+            {
+                var buyer=db.Clients.Single(x=>x.TaxIdentifier=="0000000001");
+                firstId=buyer.Id;
+                Check(buyer.IsBusiness&&buyer.Name==""&&buyer.Surname==""&&buyer.PESEL==""&&buyer.CompanyType==""&&buyer.Revenue==0&&buyer.Tax==0,"Persist business with no fictitious personal fields");
+            }
+            FillBusiness("Demo Buyer","0000000002");CClick("AddClientButton");
+            Wait(()=>C<TextBox>("Add_CompanyName").Text==""&&C<Button>("AddClientButton").IsEnabled,"Second company can be saved with empty personal identifiers");
+            using(var db=new AppDbContext(options)){secondId=db.Clients.Single(x=>x.TaxIdentifier=="0000000002").Id;}
+            FillBusiness("Duplicate Buyer","PL0000000001");CClick("AddClientButton");
+            Wait(()=>C<TextBlock>("StatusText").Text?.Contains("tax identifier already exists")==true,"Duplicate normalized NIP rejected");
+            using(var db=new AppDbContext(options))Check(db.Clients.Count(x=>x.IsBusiness)==2,"Rejected duplicate did not create a client");
+
+            C<RadioButton>("SearchMode_Business").IsChecked=true;Pump();
+            C<TextBox>("Search_Id").Text="PL000-000-00-01";CClick("SearchButton");
+            Wait(()=>C<Border>("Search_ResultPanel").IsVisible&&C<TextBlock>("Display_Id").Text==firstId.ToString(),"Lookup exact business NIP");
+            Check(C<TextBlock>("Display_FullName").Text=="Demo Buyer" && C<TextBlock>("Display_IdentifierLabel").Text=="NIP / Tax ID" && !C<TextBlock>("Display_Surname").IsVisible,"Business display uses company name and NIP");
+            CClick("EditButton");Pump();
+            Check(C<CheckBox>("Edit_IsBusiness").IsChecked==true && C<TextBox>("Edit_CompanyName").Text=="Demo Buyer" && !C<Grid>("Edit_PersonFields").IsVisible,"Edit loads stored business identity without personal fields");
+            C<TextBox>("Edit_CompanyName").Text="Demo Buyer A";CClick("SaveClientButton");
+            Wait(()=>C<TextBlock>("Display_FullName").Text=="Demo Buyer A"&&!C<Border>("EditPanel").IsVisible,"Edit business and refresh display");
+            C<TextBox>("Search_Id").Text="Demo Buyer";CClick("SearchButton");
+            Wait(()=>C<Border>("Search_AmbiguousPanel").IsVisible,"Shared company name presents explicit ambiguity list");
+            Check(!C<Border>("Search_ResultPanel").IsVisible && C<ListBox>("Search_Matches").Items.Count==2,"Ambiguous lookup never silently selects first client");
+            C<ListBox>("Search_Matches").SelectedItem=C<ListBox>("Search_Matches").Items.OfType<Client>().Single(x=>x.Id==secondId);Pump();
+            Check(C<Border>("Search_ResultPanel").IsVisible&&C<TextBlock>("Display_Id").Text==secondId.ToString(),"Choose exact business result by client ID");
+
+            FillBusiness("Delete Temporary Buyer","");CClick("AddClientButton");
+            Wait(()=>C<TextBlock>("StatusText").Text?.StartsWith("Added Delete Temporary Buyer",StringComparison.Ordinal)==true && C<Button>("AddClientButton").IsEnabled,"Create business without a tax identifier");
+            int temporaryId;
+            using(var db=new AppDbContext(options)){var temp=db.Clients.Single(x=>x.CompanyName=="Delete Temporary Buyer");temporaryId=temp.Id;Check(temp.TaxIdentifier is null,"Omitted business tax identifier stays null");}
+            C<TextBox>("Search_Id").Text="Delete Temporary Buyer";CClick("SearchButton");
+            Wait(()=>C<Border>("Search_ResultPanel").IsVisible&&C<TextBlock>("Display_Id").Text==temporaryId.ToString(),"Find business without a NIP by name");
+            CClick("EditButton");Pump();CClick("DeleteClientButton");Pump();
+            Check(C<Border>("DeleteConfirmBar").IsVisible,"Business deletion asks for confirmation");
+            CClick("ConfirmDeleteButton");
+            Wait(()=>C<TextBlock>("StatusText").Text?.StartsWith("Deleted Delete Temporary Buyer",StringComparison.Ordinal)==true,"Confirmed business deletion");
+            using(var db=new AppDbContext(options))Check(!db.Clients.Any(x=>x.Id==temporaryId)&&db.Clients.Count(x=>x.IsBusiness)==2,"Only selected business is deleted");
+
+            C<RadioButton>("SearchMode_Pesel").IsChecked=true;Pump();
+            C<TextBox>("Search_Id").Text="00000000001";CClick("SearchButton");
+            Wait(()=>C<Border>("Search_ResultPanel").IsVisible&&C<TextBlock>("Display_FullName").Text=="Fixture Tax","Existing individual PESEL lookup preserved");
+            Check(C<TextBlock>("Display_IdentifierLabel").Text=="PESEL"&&C<TextBlock>("Display_Surname").IsVisible,"Individual display remains unchanged");
+        }
+        finally{window.Close();}
+
+        var v = new ContractorDetailsView(new ContractorService(()=>new AppDbContext(options)));
+        var issuerWindow=new Window{Width=1000,Height=760,Content=v,ShowActivated=false,ShowInTaskbar=false,Position=new PixelPoint(-10000,-10000),SystemDecorations=SystemDecorations.None};
+        T V<T>(string name) where T:Control=>v.FindControl<T>(name)!;
+        void VClick(string name)=>V<Button>(name).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        issuerWindow.Show();issuerWindow.UpdateLayout();
+        try
+        {
+            Wait(()=>V<TextBlock>("DbStatus").Text=="Connected","Contractor directory loads with issuer field");
+            V<CheckBox>("IssuerInput").IsChecked=true;
+            V<TextBox>("NameInput").Text="Synthetic Owner";V<TextBox>("CompanyInput").Text="Synthetic Issuer";
+            V<TextBox>("EmailInput").Text="issuer@example.invalid";V<TextBox>("PhoneInput").Text="123456789";
+            VClick("SaveButton");Wait(()=>V<TextBlock>("StatusText").Text?.StartsWith("Added contractor",StringComparison.Ordinal)==true,"Save explicitly designated own-issuer contractor");
+            using(var db=new AppDbContext(options)){var issuer=db.Contractors.Single(x=>x.Company=="Synthetic Issuer");issuerId=issuer.ID;Check(issuer.IsIssuer,"Issuer role persisted");}
+            V<ListBox>("DirectoryList").SelectedItem=V<ListBox>("DirectoryList").Items.OfType<Contractor>().Single(x=>x.ID==issuerId);Pump();
+            Check(V<CheckBox>("IssuerInput").IsChecked==true,"Editing contractor restores own-issuer designation");
+            V<CheckBox>("IssuerInput").IsChecked=false;
+            VClick("SaveButton");Wait(()=>V<TextBlock>("StatusText").Text?.StartsWith("Updated contractor",StringComparison.Ordinal)==true,"Unmarking issuer role saves without deleting profile");
+            using(var db=new AppDbContext(options))Check(!db.Contractors.Single(x=>x.ID==issuerId).IsIssuer,"Unmarked contractor remains persisted");
+            V<ListBox>("DirectoryList").SelectedItem=V<ListBox>("DirectoryList").Items.OfType<Contractor>().Single(x=>x.ID==issuerId);Pump();
+            V<CheckBox>("IssuerInput").IsChecked=true;
+            VClick("SaveButton");Wait(()=>V<CheckBox>("IssuerInput").IsChecked==false && V<TextBlock>("StatusText").Text?.StartsWith("Updated contractor",StringComparison.Ordinal)==true,"Re-marked issuer and cleared form");
+        }
+        finally{issuerWindow.Close();}
+
+        var clientExport=exporter.LoadAsync(Datasets[0],new HashSet<int>(),CancellationToken.None);
+        Wait(()=>clientExport.IsCompleted,"Load updated client export projection");
+        var businessRow=clientExport.GetAwaiter().GetResult().Single(x=>(int)x.Values[0]! ==firstId);
+        Check((string?)businessRow.Values[8]=="Business"&&(string?)businessRow.Values[9]=="Demo Buyer A"&&businessRow.Values[10] is null,"Client export has business identity with tax identifier privacy default");
+        var privateExport=exporter.LoadAsync(Datasets[0],new HashSet<int>{10},CancellationToken.None);
+        Wait(()=>privateExport.IsCompleted,"Load opted-in NIP projection");
+        Check((string?)privateExport.GetAwaiter().GetResult().Single(x=>(int)x.Values[0]! ==firstId).Values[10]=="0000000001","Tax identifier is exported only when selected");
+        var roleExport=exporter.LoadAsync(Datasets[1],new HashSet<int>(),CancellationToken.None);
+        Wait(()=>roleExport.IsCompleted,"Load contractor issuer role export projection");
+        Check((string?)roleExport.GetAwaiter().GetResult().Single(x=>(int)x.Values[0]! ==issuerId).Values[10]=="Own issuer","Contractor export distinguishes own issuer role");
     }
 
 
@@ -353,11 +480,11 @@ internal static class Program
         }
         var none=new HashSet<int>();
         var clients=await service.LoadAsync(Datasets[0],none,CancellationToken.None);
-        Check(clients.Length==1 && clients[0].Values.Skip(4).All(x=>x is null),"Clients exclude private columns by default");
+        Check(clients.Length==1 && clients[0].Values.Skip(4).Take(4).All(x=>x is null)&&clients[0].Values[10] is null,"Clients exclude private columns by default");
         var opted=await service.LoadAsync(Datasets[0],new HashSet<int>{6},CancellationToken.None);
         Check((string?)opted[0].Values[6]=="00123456789"&&opted[0].Values[4] is null&&opted[0].Values[7] is null,"Client privacy opt-in projects only selected field");
         var suppliers=await service.LoadAsync(Datasets[1],none,CancellationToken.None);
-        Check(suppliers.Length==1&&suppliers[0].Values.Skip(5).All(x=>x is null),"Contractor defaults exclude billing/contact details");
+        Check(suppliers.Length==1&&suppliers[0].Values.Skip(5).Take(5).All(x=>x is null),"Contractor defaults exclude billing/contact details");
         var contracts=await service.LoadAsync(Datasets[2],none,CancellationToken.None);
         Check(contracts.Length==4&&contracts.Select(x=>x.Status).Distinct().Count()==4,"Live contract statuses match existing domain rules");
         var history=await service.LoadAsync(Datasets[3],none,CancellationToken.None);

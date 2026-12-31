@@ -11,18 +11,18 @@ SICC follows semantic versioning: increment the patch for fixes, the minor versi
 - **Home** — Overview of available sections and upcoming workflow stages.
 - **Clients** (connected to PostgreSQL via `AppDbContext.Clients`):
   - Add new clients with an editable percentage estimate or a custom tax amount (supports `.` and `,` decimal separators). The existing monetary fields keep their currency; the estimate is not a statutory tax computation.
-  - Look up clients with an explicit **By ID** / **By PESEL** mode selector to prevent numeric collisions between the two fields.
+  - Look up clients by ID or PESEL, or search business buyers by company name or applicable NIP. Business clients do not require a fictitious PESEL or personal name.
   - Edit records without silently recalculating the stored tax amount; select percentage mode explicitly to recalculate. An inline confirmation protects deletion.
   - In-page status banner for validation, database errors, and action confirmations.
 - **Contractors** (four database-backed modules, with connection counts displayed on the Home and Contractors pages):
-  - **Contractor Details** - create, filter, edit and safely delete contact profiles with optional tax and billing details.
+  - **Contractor Details** - create, filter, edit and safely delete contact profiles with optional tax and billing details. Designate the operator's own Contractor as an issuer; other contractor profiles remain suppliers/non-issuers.
   - **Contracts** - create, filter, edit, archive, reactivate and delete agreements linked to contractors.
   - **Contracts History** - filter archived/expired agreements by dates, status and search, export filtered rows to CSV, and review persistent contract activity.
   - **Products** - create, filter, edit and delete supplier products and services with suggested prices and optional comments.
 
 ## Contractor database migration
 
-After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted.
+After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted. BusinessClientsAndIssuerProfiles adds business-client identity fields and the issuer flag without altering existing profile data.
 
 ## Spreadsheet export
 
@@ -35,7 +35,7 @@ After backing up an existing database, run `dotnet ef database update` from the 
 ## Planned Features
 
 - Generate downloadable invoices (*faktura*) populated from database records.
-- Extend Settings to designate the operator's own contractor profile as invoice issuer and support business buyers in Clients; the separate module visibility preference is already implemented.
+- Settings can show/hide the optional module. Designate your own Contractor as an issuer and create a business buyer in Clients; issuer and buyer roles are already implemented. A future default-issuer selector can streamline invoice creation.
 - Simplified records: [planned sales ledger and year-specific quarterly limits](https://trello.com/c/Lf7qYhxF). Filter and group eligible sales by the designated issuer contractor, separately tracking amounts due and payments received. Business buyers belong to Clients. CSV/XLSX exports will use those ledger records, not customer revenue or supplier costs. The 2027 unregistered-activity threshold is PLN 11,137.50 per calendar quarter; thresholds vary by year and apply only to unregistered activity.
 
 ## UI & Navigation Structure

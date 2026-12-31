@@ -13,7 +13,7 @@ namespace Project_SICC.Views;
 
 public partial class ContractorDetailsView : UserControl
 {
-    private readonly ContractorService _service = new();
+    private readonly ContractorService _service;
     private List<Contractor> _contractors = new();
     private int? _selectedId;
     private bool _busy;
@@ -21,8 +21,11 @@ public partial class ContractorDetailsView : UserControl
     private bool _loaded;
     private bool _directoryAvailable;
 
-    public ContractorDetailsView()
+    public ContractorDetailsView() : this(new ContractorService()) { }
+
+    internal ContractorDetailsView(ContractorService service)
     {
+        _service = service;
         InitializeComponent();
     }
 
@@ -75,7 +78,7 @@ public partial class ContractorDetailsView : UserControl
             ? _contractors
             : _contractors.Where(c => Contains(c.ID.ToString()) || Contains(c.Name) ||
                   Contains(c.Company) || Contains(c.Email) || Contains(c.PhoneNumber) ||
-                  Contains(c.TaxIdentifier)).ToList();
+                  Contains(c.TaxIdentifier) || (c.IsIssuer && Contains("own issuer seller"))).ToList();
 
         _updatingDirectory = true;
         try
@@ -99,6 +102,7 @@ public partial class ContractorDetailsView : UserControl
         _selectedId = contractor.ID;
         FormTitle.Text = "Edit Contractor";
         FormHint.Text = $"ID #{contractor.ID}";
+        IssuerInput.IsChecked = contractor.IsIssuer;
         NameInput.Text = contractor.Name;
         CompanyInput.Text = contractor.Company;
         EmailInput.Text = contractor.Email;
@@ -121,6 +125,7 @@ public partial class ContractorDetailsView : UserControl
             bool editing = _selectedId.HasValue;
             var input = new Contractor
             {
+                IsIssuer = IssuerInput.IsChecked == true,
                 Name = NameInput.Text ?? "",
                 Company = CompanyInput.Text ?? "",
                 Email = EmailInput.Text ?? "",
@@ -209,6 +214,7 @@ public partial class ContractorDetailsView : UserControl
         DirectoryList.SelectedItem = null;
         FormTitle.Text = "Add Contractor";
         FormHint.Text = "ID is generated automatically.";
+        IssuerInput.IsChecked = false;
         NameInput.Text = CompanyInput.Text = EmailInput.Text = PhoneInput.Text = "";
         TaxInput.Text = AddressInput.Text = PostalInput.Text = CityInput.Text = CountryInput.Text = "";
         SaveButton.Content = "Save Contractor";

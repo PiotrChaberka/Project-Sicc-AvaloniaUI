@@ -23,11 +23,11 @@ internal sealed class SpreadsheetExportService
         {
             case "clients":
             {
-                bool revenue=sensitive.Contains(4), tax=sensitive.Contains(5), pesel=sensitive.Contains(6), address=sensitive.Contains(7);
+                bool revenue=sensitive.Contains(4), tax=sensitive.Contains(5), pesel=sensitive.Contains(6), address=sensitive.Contains(7), identifier=sensitive.Contains(10);
                 var records=await db.Clients.AsNoTracking().OrderBy(x=>x.Id)
                     .Select(x=>new {x.Id,x.Name,x.Surname,x.CompanyType,Revenue=revenue?(decimal?)x.Revenue:null,
-                        Tax=tax?(decimal?)x.Tax:null,PESEL=pesel?x.PESEL:null,Address=address?x.Address:null}).ToListAsync(ct);
-                return records.Select(x=>new Row(new object?[]{x.Id,x.Name,x.Surname,x.CompanyType,x.Revenue,x.Tax,x.PESEL,x.Address})).ToArray();
+                        Tax=tax?(decimal?)x.Tax:null,PESEL=pesel?x.PESEL:null,Address=address?x.Address:null,x.IsBusiness,x.CompanyName,TaxIdentifier=identifier?x.TaxIdentifier:null}).ToListAsync(ct);
+                return records.Select(x=>new Row(new object?[]{x.Id,x.Name,x.Surname,x.CompanyType,x.Revenue,x.Tax,x.PESEL,x.Address,x.IsBusiness?"Business":"Individual",x.CompanyName,x.TaxIdentifier})).ToArray();
             }
             case "contractors":
             {
@@ -36,8 +36,8 @@ internal sealed class SpreadsheetExportService
                 var records=await db.Contractors.AsNoTracking().OrderBy(x=>x.ID)
                     .Select(x=>new {x.ID,x.Name,x.Company,x.City,x.Country,Email=email?x.Email:null,
                         Phone=phone?x.PhoneNumber:null,Tax=tax?x.TaxIdentifier:null,Address=address?x.BillingAddress:null,
-                        Postal=postal?x.PostalCode:null}).ToListAsync(ct);
-                return records.Select(x=>new Row(new object?[]{x.ID,x.Name,x.Company,x.City,x.Country,x.Email,x.Phone,x.Tax,x.Address,x.Postal})).ToArray();
+                        Postal=postal?x.PostalCode:null,x.IsIssuer}).ToListAsync(ct);
+                return records.Select(x=>new Row(new object?[]{x.ID,x.Name,x.Company,x.City,x.Country,x.Email,x.Phone,x.Tax,x.Address,x.Postal,x.IsIssuer?"Own issuer":"External contractor"})).ToArray();
             }
             case "contracts":
             case "contracts_history":

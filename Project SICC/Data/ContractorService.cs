@@ -14,9 +14,11 @@ public sealed class ContractorOperationException : Exception
 
 public sealed class ContractorService
 {
+    private readonly Func<AppDbContext> _createContext;
+    public ContractorService(Func<AppDbContext>? createContext = null) => _createContext = createContext ?? (() => new AppDbContext());
     public async Task<List<Contractor>> GetAllAsync()
     {
-        using var db = new AppDbContext();
+        using var db = _createContext();
         return await db.Contractors.AsNoTracking()
             .OrderBy(c => c.Company).ThenBy(c => c.Name).ThenBy(c => c.ID)
             .ToListAsync();
@@ -25,7 +27,7 @@ public sealed class ContractorService
     public async Task<int> SaveAsync(Contractor input, int? selectedId)
     {
         NormalizeAndValidate(input);
-        using var db = new AppDbContext();
+        using var db = _createContext();
 
         var normalizedName = input.Name.ToLowerInvariant();
         var normalizedCompany = input.Company.ToLowerInvariant();
@@ -44,6 +46,7 @@ public sealed class ContractorService
         {
             contractor = await db.Contractors.FindAsync(selectedId.Value)
                 ?? throw new ContractorOperationException("This contractor no longer exists. Refresh the directory.");
+            contractor.IsIssuer = input.IsIssuer;
             contractor.Name = input.Name;
             contractor.Company = input.Company;
             contractor.Email = input.Email;
@@ -66,7 +69,7 @@ public sealed class ContractorService
 
     public async Task DeleteAsync(int id)
     {
-        using var db = new AppDbContext();
+        using var db = _createContext();
         var contractor = await db.Contractors.FindAsync(id)
             ?? throw new ContractorOperationException("This contractor no longer exists. Refresh the directory.");
 

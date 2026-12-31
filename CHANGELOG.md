@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 - 2026-12-31 - Business buyers and contractor issuer roles
+
+- Clients support individual and business identities; a business can use its company name, applicable NIP and address without fictitious personal fields.
+- Search business buyers by company name or NIP and preserve the existing ID/PESEL individual workflows.
+- Contractors can be designated as the operator's own issuer, independently of legal status. Existing contractors default to supplier/non-issuer.
+- Added an additive migration for both profile types and privacy-aware export fields. Existing records remain intact.
+- Verified business-client create/edit/search, contractor designation, privacy-aware export, and migration Up/Down in isolated synthetic PostgreSQL.
+
 ## 1.5.0 - 2026-12-31 - Application settings and optional module visibility
 
 - Added Settings with an explicit Show unregistered activity tools preference and Save/Discard actions.

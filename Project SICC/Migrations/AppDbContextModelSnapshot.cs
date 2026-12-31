@@ -34,9 +34,15 @@ namespace Project_SICC.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("CompanyName")
+                        .HasColumnType("text");
+
                     b.Property<string>("CompanyType")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsBusiness")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -55,6 +61,9 @@ namespace Project_SICC.Migrations
 
                     b.Property<decimal>("Tax")
                         .HasColumnType("numeric");
+
+                    b.Property<string>("TaxIdentifier")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -160,6 +169,9 @@ namespace Project_SICC.Migrations
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsIssuer")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()

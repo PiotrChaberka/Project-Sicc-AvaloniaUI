@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using Project_SICC.Data;
 using System;
 using System.Globalization;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Project_SICC.Views
 {
@@ -21,7 +23,7 @@ namespace Project_SICC.Views
         }
 
         private int? _currentSelectedId = null;
-        private decimal _selectedRevenue, _selectedTax;
+        private Client? _selectedClient;
         private readonly Func<AppDbContext> _createContext;
 
         public ClientsPageView() : this(() => new AppDbContext()) { }
@@ -41,8 +43,10 @@ namespace Project_SICC.Views
             Edit_TaxRate.TextChanged += (_, _) => UpdateTaxControls(false);
             Edit_TaxAmount.TextChanged += (_, _) => UpdateTaxControls(false);
             Edit_TaxMode.SelectionChanged += (_, _) => UpdateTaxControls(false);
-            UpdateTaxControls(true);
-            UpdateTaxControls(false);
+            Add_IsBusiness.IsCheckedChanged += (_, _) => UpdateIdentityControls(true);
+            Edit_IsBusiness.IsCheckedChanged += (_, _) => UpdateIdentityControls(false);
+            UpdateIdentityControls(true);
+            UpdateIdentityControls(false);
         }
 
         private static string GetInitials(string name, string surname)
@@ -59,11 +63,14 @@ namespace Project_SICC.Views
             error = "";
             try
             {
-                revenue = CatalogRules.ParseMoney((adding ? Add_Revenue : Edit_Revenue).Text, "Revenue");
+                bool business = (adding ? Add_IsBusiness : Edit_IsBusiness).IsChecked == true;
+                string? revenueText = (adding ? Add_Revenue : Edit_Revenue).Text;
+                revenue = CatalogRules.ParseMoney(business && string.IsNullOrWhiteSpace(revenueText) ? "0" : revenueText, "Revenue");
                 var calculate = (adding ? Add_TaxMode : Edit_TaxMode).SelectedIndex == 0;
+                string? amountText = (adding ? Add_TaxAmount : Edit_TaxAmount).Text;
                 tax = ClientTaxRules.Resolve(revenue, calculate,
                     (adding ? Add_TaxRate : Edit_TaxRate).Text,
-                    (adding ? Add_TaxAmount : Edit_TaxAmount).Text);
+                    business && string.IsNullOrWhiteSpace(amountText) ? "0" : amountText);
                 return true;
             }
             catch (CatalogValidationException ex)
@@ -110,63 +117,62 @@ namespace Project_SICC.Views
         }
 
 
+        private bool TryReadClient(bool adding, out Client? client, out string error)
+        {
+            client = null;
+            if (!TryGetTax(adding, out var revenue, out var tax, out error)) return false;
+            var input = new Client
+            {
+                IsBusiness = (adding ? Add_IsBusiness : Edit_IsBusiness).IsChecked == true,
+                Name = (adding ? Add_Name : Edit_Name).Text ?? "",
+                Surname = (adding ? Add_Surname : Edit_Surname).Text ?? "",
+                PESEL = (adding ? Add_PESEL : Edit_PESEL).Text ?? "",
+                CompanyName = (adding ? Add_CompanyName : Edit_CompanyName).Text,
+                TaxIdentifier = (adding ? Add_TaxIdentifier : Edit_TaxIdentifier).Text,
+                Address = (adding ? Add_Address : Edit_Address).Text ?? "",
+                CompanyType = (adding ? Add_CompanyType : Edit_CompanyType).Text ?? "",
+                Revenue = revenue, Tax = tax
+            };
+            try
+            {
+                ClientIdentityRules.NormalizeAndValidate(input);
+                client = input;
+                return true;
+            }
+            catch (CatalogValidationException ex) { error = ex.Message; return false; }
+        }
+
+        private void UpdateIdentityControls(bool adding)
+        {
+            bool business = (adding ? Add_IsBusiness : Edit_IsBusiness).IsChecked == true;
+            (adding ? (Control)Add_PersonFields : Edit_PersonFields).IsVisible = !business;
+            (adding ? (Control)Add_BusinessFields : Edit_BusinessFields).IsVisible = business;
+            (adding ? Add_CompanyTypeLabel : Edit_CompanyTypeLabel).Text = business ? "Company Type (optional)" : "Company Type *";
+            (adding ? Add_RevenueLabel : Edit_RevenueLabel).Text = business ? "Yearly Revenue (USD, optional)" : "Yearly Revenue (USD) *";
+            (adding ? Add_TaxLabel : Edit_TaxLabel).Text = business ? "Tax amount (USD, optional)" : "Tax amount (USD) *";
+            UpdateTaxControls(adding);
+        }
+
         private async void OnAddClientClick(object? sender, RoutedEventArgs e)
         {
             AddClientButton.IsEnabled = false;
             AddClientButtonText.Text = "Saving...";
             try
             {
-                string name = Add_Name.Text?.Trim() ?? "";
-                string surname = Add_Surname.Text?.Trim() ?? "";
-                string pesel = Add_PESEL.Text?.Trim() ?? "";
-                string address = Add_Address.Text?.Trim() ?? "";
-                string companyType = Add_CompanyType.Text?.Trim() ?? "";
-
-
-                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(surname) ||
-                    string.IsNullOrWhiteSpace(pesel) || string.IsNullOrWhiteSpace(address) ||
-                    string.IsNullOrWhiteSpace(companyType))
-                {
-                    ShowMessage("Fill in all required fields.", MessageKind.Warning);
-                    return;
-                }
-
-                if (!TryGetTax(true, out var revenue, out var tax, out var error))
+                if (!TryReadClient(true, out var client, out var error) || client is null)
                 {
                     ShowMessage(error, MessageKind.Warning);
                     return;
                 }
-
                 using var db = _createContext();
-
-                var existingClient = await db.Clients.FirstOrDefaultAsync(c => c.PESEL == pesel);
-                if (existingClient != null)
-                {
-                    ShowMessage($"PESEL '{pesel}' already exists (ID #{existingClient.Id}).", MessageKind.Warning);
-                    return;
-                }
-
-                var client = new Client
-                {
-                    Name = name,
-                    Surname = surname,
-                    PESEL = pesel,
-                    Address = address,
-                    CompanyType = companyType,
-                    Revenue = revenue,
-                    Tax = tax
-                };
-
+                await ClientIdentityRules.EnsureUniqueAsync(db, client);
                 db.Clients.Add(client);
                 await db.SaveChangesAsync();
-
-                ShowMessage($"Added {name} {surname} (ID #{client.Id}).", MessageKind.Success);
+                ShowMessage($"Added {client.DisplayName} (ID #{client.Id}).", MessageKind.Success);
                 ClearAddForm();
             }
-            catch (Exception ex)
-            {
-                ShowMessage($"Could not add client: {ex.Message}", MessageKind.Error);
-            }
+            catch (CatalogValidationException ex) { ShowMessage(ex.Message, MessageKind.Warning); }
+            catch { ShowMessage("Could not add client. Check the PostgreSQL connection and retry.", MessageKind.Error); }
             finally
             {
                 AddClientButton.IsEnabled = true;
@@ -182,12 +188,13 @@ namespace Project_SICC.Views
 
         private void OnSearchModeChanged(object? sender, RoutedEventArgs e)
         {
-            if (Search_Id is null || SearchMode_Id is null) return;
-
+            if (Search_Id is null || SearchMode_Id is null || SearchMode_Business is null) return;
             bool byId = SearchMode_Id.IsChecked == true;
-            Search_Id.Watermark = byId ? "Enter numeric Client ID" : "Enter 11-digit PESEL";
-            Search_Id.MaxLength = byId ? 10 : 11;
+            bool byBusiness = SearchMode_Business.IsChecked == true;
+            Search_Id.Watermark = byId ? "Enter numeric Client ID" : byBusiness ? "Enter NIP or company name" : "Enter 11-digit PESEL";
+            Search_Id.MaxLength = byId ? 10 : byBusiness ? 200 : 11;
             Search_Id.Text = "";
+            if (Search_AmbiguousPanel is not null) ClearSearchResults();
         }
 
         private void OnSearchKeyDown(object? sender, KeyEventArgs e)
@@ -201,130 +208,142 @@ namespace Project_SICC.Views
 
         private async void OnSearchClientClick(object? sender, RoutedEventArgs e)
         {
-            SearchButton.IsEnabled = false;
+            SearchButton.IsEnabled = Search_Id.IsEnabled = false;
+            SearchMode_Id.IsEnabled = SearchMode_Pesel.IsEnabled = SearchMode_Business.IsEnabled = false;
             try
             {
-                string searchInput = Search_Id.Text?.Trim() ?? "";
-                bool searchById = SearchMode_Id.IsChecked == true;
-
-                if (string.IsNullOrWhiteSpace(searchInput))
+                string query = Search_Id.Text?.Trim() ?? "";
+                bool byId = SearchMode_Id.IsChecked == true;
+                bool byBusiness = SearchMode_Business.IsChecked == true;
+                ClearSearchResults();
+                if (query.Length == 0)
                 {
-                    ShowMessage(
-                        searchById ? "Enter a Client ID to search." : "Enter a PESEL number to search.",
-                        MessageKind.Warning);
+                    ShowMessage(byId ? "Enter a Client ID to search." : byBusiness ? "Enter a NIP or company name." : "Enter a PESEL number to search.", MessageKind.Warning);
                     return;
                 }
-
-                Client? client;
-                string notFoundMessage;
-
-                if (searchById)
+                using var db = _createContext();
+                List<Client> matches;
+                if (byId)
                 {
-                    if (!int.TryParse(searchInput, NumberStyles.Integer, CultureInfo.InvariantCulture, out int searchId) || searchId <= 0)
+                    if (!int.TryParse(query, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= 0)
                     {
                         ShowMessage("Client ID must be a positive whole number.", MessageKind.Warning);
                         return;
                     }
-
-                    using var db = _createContext();
-                    client = await db.Clients.FindAsync(searchId);
-                    notFoundMessage = $"No client found with ID #{searchId}.";
+                    var result = await db.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+                    matches = result is null ? new List<Client>() : new List<Client> { result };
                 }
+                else if (byBusiness) matches = await ClientIdentityRules.SearchBusinessAsync(db, query);
                 else
                 {
-                    if (!System.Linq.Enumerable.All(searchInput, char.IsDigit))
+                    if (!query.All(char.IsDigit))
                     {
                         ShowMessage("PESEL must contain digits only.", MessageKind.Warning);
                         return;
                     }
-
-                    using var db = _createContext();
-                    client = await db.Clients.FirstOrDefaultAsync(c => c.PESEL == searchInput);
-                    notFoundMessage = $"No client found with PESEL '{searchInput}'.";
+                    matches = await db.Clients.AsNoTracking().Where(c => !c.IsBusiness && c.PESEL == query)
+                        .OrderBy(c => c.Id).Take(ClientIdentityRules.MaximumBusinessMatches + 1).ToListAsync();
                 }
-
-                if (client != null)
+                if (matches.Count == 1) SelectSearchResult(matches[0]);
+                else if (matches.Count > 1)
                 {
-                    PopulateClientDisplay(client);
+                    Search_Matches.ItemsSource = matches.Take(ClientIdentityRules.MaximumBusinessMatches).ToList();
+                    Search_AmbiguousText.Text = matches.Count > ClientIdentityRules.MaximumBusinessMatches
+                        ? "More than 50 matches. Refine the name, enter NIP or choose a displayed Client ID."
+                        : "Multiple clients match. Select the correct name and Client ID.";
+                    Search_AmbiguousPanel.IsVisible = true;
                     Search_EmptyState.IsVisible = false;
-                    Search_ResultPanel.IsVisible = true;
-                    EditPanel.IsVisible = false;
-                    DeleteConfirmBar.IsVisible = false;
                     StatusBanner.IsVisible = false;
                 }
-                else
-                {
-                    Search_ResultPanel.IsVisible = false;
-                    Search_EmptyState.IsVisible = true;
-                    EditPanel.IsVisible = false;
-                    DeleteConfirmBar.IsVisible = false;
-                    _currentSelectedId = null;
-                    ShowMessage(notFoundMessage, MessageKind.Warning);
-                }
+                else ShowMessage("No client matches this search.", MessageKind.Warning);
             }
-            catch (Exception ex)
+            catch
             {
-                ShowMessage($"Search failed: {ex.Message}", MessageKind.Error);
-                Search_ResultPanel.IsVisible = false;
-                Search_EmptyState.IsVisible = true;
-                EditPanel.IsVisible = false;
-                DeleteConfirmBar.IsVisible = false;
-                _currentSelectedId = null;
+                ClearSearchResults();
+                ShowMessage("Search failed. Check the PostgreSQL connection and retry.", MessageKind.Error);
             }
             finally
             {
-                SearchButton.IsEnabled = true;
+                SearchButton.IsEnabled = Search_Id.IsEnabled = true;
+                SearchMode_Id.IsEnabled = SearchMode_Pesel.IsEnabled = SearchMode_Business.IsEnabled = true;
             }
         }
 
-        private void PopulateClientDisplay(Client client)
+        private void OnSearchMatchSelected(object? sender, SelectionChangedEventArgs e)
         {
-            _currentSelectedId = client.Id;
-            _selectedRevenue = client.Revenue;
-            _selectedTax = client.Tax;
-
-            Display_Initials.Text = GetInitials(client.Name, client.Surname);
-            Display_FullName.Text = $"{client.Name} {client.Surname}";
-            Display_CompanyTypeHeader.Text = client.CompanyType;
-            Display_IdBadge.Text = $"#{client.Id}";
-
-            Display_Id.Text = client.Id.ToString();
-            Display_Name.Text = client.Name;
-            Display_Surname.Text = client.Surname;
-            Display_PESEL.Text = client.PESEL;
-            Display_Address.Text = client.Address;
-            Display_CompanyType.Text = client.CompanyType;
-            Display_Revenue.Text = $"${client.Revenue:F2}";
-            Display_Tax.Text = $"${client.Tax:F2}";
+            if (Search_Matches.SelectedItem is Client client) SelectSearchResult(client);
         }
 
-        private void OnClearSearchClick(object? sender, RoutedEventArgs e)
+        private void SelectSearchResult(Client client)
+        {
+            PopulateClientDisplay(client);
+            Search_AmbiguousPanel.IsVisible = false;
+            Search_EmptyState.IsVisible = false;
+            Search_ResultPanel.IsVisible = true;
+            EditPanel.IsVisible = false;
+            DeleteConfirmBar.IsVisible = false;
+            StatusBanner.IsVisible = false;
+        }
+
+        private void ClearSearchResults()
         {
             _currentSelectedId = null;
-            Search_Id.Text = "";
+            _selectedClient = null;
+            Search_Matches.ItemsSource = null;
+            Search_AmbiguousPanel.IsVisible = false;
             Search_ResultPanel.IsVisible = false;
             Search_EmptyState.IsVisible = true;
             EditPanel.IsVisible = false;
             DeleteConfirmBar.IsVisible = false;
         }
 
+        private void PopulateClientDisplay(Client client)
+        {
+            _currentSelectedId = client.Id;
+            _selectedClient = client;
+
+            Display_Initials.Text = client.IsBusiness ? GetInitials(client.CompanyName ?? "", "") : GetInitials(client.Name, client.Surname);
+            Display_FullName.Text = client.DisplayName;
+            Display_CompanyTypeHeader.Text = (client.IsBusiness ? "Business client" : "Individual client") +
+                (string.IsNullOrWhiteSpace(client.CompanyType) ? "" : $" · {client.CompanyType}");
+            Display_IdBadge.Text = $"#{client.Id}";
+            Display_Id.Text = client.Id.ToString();
+            Display_NameLabel.Text = client.IsBusiness ? "Company name" : "First Name";
+            Display_Name.Text = client.IsBusiness ? client.CompanyName ?? "" : client.Name;
+            Display_SurnameLabel.IsVisible = Display_Surname.IsVisible = !client.IsBusiness;
+            Display_Surname.Text = client.Surname;
+            Display_IdentifierLabel.Text = client.IsBusiness ? "NIP / Tax ID" : "PESEL";
+            Display_PESEL.Text = client.IsBusiness ? client.TaxIdentifier ?? "Not provided" : client.PESEL;
+            Display_Address.Text = client.Address;
+            Display_CompanyType.Text = string.IsNullOrWhiteSpace(client.CompanyType) ? "Not provided" : client.CompanyType;
+            Display_Revenue.Text = "$" + client.Revenue.ToString("F2");
+            Display_Tax.Text = "$" + client.Tax.ToString("F2");
+        }
+
+        private void OnClearSearchClick(object? sender, RoutedEventArgs e)
+        {
+            Search_Id.Text = "";
+            ClearSearchResults();
+            StatusBanner.IsVisible = false;
+        }
+
         private void OnEditButtonClick(object? sender, RoutedEventArgs e)
         {
-            if (!_currentSelectedId.HasValue) return;
-
-            Edit_Id.Text = Display_Id.Text;
-            Edit_Name.Text = Display_Name.Text;
-            Edit_Surname.Text = Display_Surname.Text;
-            Edit_PESEL.Text = Display_PESEL.Text;
-            Edit_Address.Text = Display_Address.Text;
-            Edit_CompanyType.Text = Display_CompanyType.Text;
-            // Reopen in manual mode to preserve the stored tax amount, not the historic default.
+            if (_selectedClient is not Client client) return;
+            Edit_Id.Text = client.Id.ToString();
+            Edit_IsBusiness.IsChecked = client.IsBusiness;
+            Edit_Name.Text = client.Name;
+            Edit_Surname.Text = client.Surname;
+            Edit_PESEL.Text = client.PESEL;
+            Edit_CompanyName.Text = client.CompanyName ?? "";
+            Edit_TaxIdentifier.Text = client.TaxIdentifier ?? "";
+            Edit_Address.Text = client.Address;
+            Edit_CompanyType.Text = client.CompanyType;
             Edit_TaxMode.SelectedIndex = 1;
             Edit_TaxRate.Text = ClientTaxRules.DefaultRate.ToString(CultureInfo.InvariantCulture);
-            Edit_Revenue.Text = _selectedRevenue.ToString(CultureInfo.InvariantCulture);
-            Edit_TaxAmount.Text = _selectedTax.ToString(CultureInfo.InvariantCulture);
-            UpdateTaxControls(false);
-
+            Edit_Revenue.Text = client.Revenue.ToString(CultureInfo.InvariantCulture);
+            Edit_TaxAmount.Text = client.Tax.ToString(CultureInfo.InvariantCulture);
+            UpdateIdentityControls(false);
             DeleteConfirmBar.IsVisible = false;
             EditPanel.IsVisible = true;
         }
@@ -339,70 +358,38 @@ namespace Project_SICC.Views
                     ShowMessage("No client selected.", MessageKind.Warning);
                     return;
                 }
-
-                using var db = _createContext();
-                var client = await db.Clients.FindAsync(_currentSelectedId.Value);
-
-                if (client == null)
-                {
-                    ShowMessage("Client not found.", MessageKind.Error);
-                    return;
-                }
-
-                string name = Edit_Name.Text?.Trim() ?? "";
-                string surname = Edit_Surname.Text?.Trim() ?? "";
-                string pesel = Edit_PESEL.Text?.Trim() ?? "";
-                string address = Edit_Address.Text?.Trim() ?? "";
-                string companyType = Edit_CompanyType.Text?.Trim() ?? "";
-
-
-                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(surname) ||
-                    string.IsNullOrWhiteSpace(pesel) || string.IsNullOrWhiteSpace(address) ||
-                    string.IsNullOrWhiteSpace(companyType))
-                {
-                    ShowMessage("Fill in all required fields.", MessageKind.Warning);
-                    return;
-                }
-
-                if (!TryGetTax(false, out var revenue, out var tax, out var error))
+                if (!TryReadClient(false, out var input, out var error) || input is null)
                 {
                     ShowMessage(error, MessageKind.Warning);
                     return;
                 }
-
-                if (client.PESEL != pesel)
+                using var db = _createContext();
+                var client = await db.Clients.FindAsync(_currentSelectedId.Value);
+                if (client is null)
                 {
-                    var existingClient = await db.Clients.FirstOrDefaultAsync(c => c.PESEL == pesel && c.Id != _currentSelectedId.Value);
-                    if (existingClient != null)
-                    {
-                        ShowMessage($"PESEL '{pesel}' already belongs to ID #{existingClient.Id}.", MessageKind.Warning);
-                        return;
-                    }
+                    ShowMessage("Client not found.", MessageKind.Error);
+                    return;
                 }
-
-                client.Name = name;
-                client.Surname = surname;
-                client.PESEL = pesel;
-                client.Address = address;
-                client.CompanyType = companyType;
-                client.Revenue = revenue;
-                client.Tax = tax;
-
+                await ClientIdentityRules.EnsureUniqueAsync(db, input, client.Id);
+                client.IsBusiness = input.IsBusiness;
+                client.CompanyName = input.CompanyName;
+                client.TaxIdentifier = input.TaxIdentifier;
+                client.Name = input.Name;
+                client.Surname = input.Surname;
+                client.PESEL = input.PESEL;
+                client.Address = input.Address;
+                client.CompanyType = input.CompanyType;
+                client.Revenue = input.Revenue;
+                client.Tax = input.Tax;
                 await db.SaveChangesAsync();
-
                 PopulateClientDisplay(client);
                 EditPanel.IsVisible = false;
                 DeleteConfirmBar.IsVisible = false;
-                ShowMessage($"Updated {client.Name} {client.Surname} (ID #{client.Id}).", MessageKind.Success);
+                ShowMessage($"Updated {client.DisplayName} (ID #{client.Id}).", MessageKind.Success);
             }
-            catch (Exception ex)
-            {
-                ShowMessage($"Update failed: {ex.Message}", MessageKind.Error);
-            }
-            finally
-            {
-                SaveClientButton.IsEnabled = true;
-            }
+            catch (CatalogValidationException ex) { ShowMessage(ex.Message, MessageKind.Warning); }
+            catch { ShowMessage("Update failed. Check the PostgreSQL connection and retry.", MessageKind.Error); }
+            finally { SaveClientButton.IsEnabled = true; }
         }
 
         private void OnDeleteClientClick(object? sender, RoutedEventArgs e)
@@ -440,13 +427,9 @@ namespace Project_SICC.Views
                     db.Clients.Remove(client);
                     await db.SaveChangesAsync();
 
-                    ShowMessage($"Deleted {client.Name} {client.Surname} (ID #{client.Id}).", MessageKind.Success);
+                    ShowMessage($"Deleted {client.DisplayName} (ID #{client.Id}).", MessageKind.Success);
 
-                    _currentSelectedId = null;
-                    Search_ResultPanel.IsVisible = false;
-                    Search_EmptyState.IsVisible = true;
-                    EditPanel.IsVisible = false;
-                    DeleteConfirmBar.IsVisible = false;
+                    ClearSearchResults();
                     Search_Id.Text = "";
                 }
                 else
@@ -454,10 +437,7 @@ namespace Project_SICC.Views
                     ShowMessage("Client not found.", MessageKind.Error);
                 }
             }
-            catch (Exception ex)
-            {
-                ShowMessage($"Delete failed: {ex.Message}", MessageKind.Error);
-            }
+            catch { ShowMessage("Delete failed. The client may be linked to other records.", MessageKind.Error); }
             finally
             {
                 ConfirmDeleteButton.IsEnabled = true;
@@ -477,7 +457,6 @@ namespace Project_SICC.Views
 
         private void ShowMessage(string message, MessageKind kind)
         {
-            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] [{kind}] {message}");
 
             StatusText.Text = message;
             StatusTime.Text = DateTime.Now.ToString("HH:mm:ss");
@@ -514,6 +493,8 @@ namespace Project_SICC.Views
 
         private void ClearAddForm()
         {
+            Add_IsBusiness.IsChecked = false;
+            Add_CompanyName.Text = Add_TaxIdentifier.Text = "";
             Add_Name.Text = "";
             Add_Surname.Text = "";
             Add_PESEL.Text = "";
@@ -523,7 +504,7 @@ namespace Project_SICC.Views
             Add_TaxMode.SelectedIndex = 0;
             Add_TaxRate.Text = ClientTaxRules.DefaultRate.ToString(CultureInfo.InvariantCulture);
             Add_TaxAmount.Text = "";
-            UpdateTaxControls(true);
+            UpdateIdentityControls(true);
         }
     }
 }
