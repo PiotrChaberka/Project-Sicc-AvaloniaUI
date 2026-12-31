@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 namespace Project_SICC.Data
 
 {
@@ -10,6 +10,13 @@ namespace Project_SICC.Data
         public string Email { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
         
+        // Optional billing details; older contractor records remain valid.
+        public string? TaxIdentifier { get; set; }
+        public string? BillingAddress { get; set; }
+        public string? PostalCode { get; set; }
+        public string? City { get; set; }
+        public string? Country { get; set; }
+
         // Navigation property to Contracts
         public List<Contract> Contracts { get; set; } = new();
     }

@@ -1,9 +1,11 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:data="using:Project_SICC.Data"
              mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="720"
-             x:Class="Project_SICC.Views.ContractorDetailsView">
+             x:Class="Project_SICC.Views.ContractorDetailsView"
+             Loaded="OnLoaded">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel MaxWidth="1120" Margin="32,28,32,32" Spacing="20">
@@ -15,82 +17,145 @@
                         <TextBlock Text="Contractors" FontSize="12.5"/>
                     </StackPanel>
                 </Button>
-
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Contractor Details" Classes="pageTitle"/>
-                        <TextBlock Text="Manage contractor contact profiles." Classes="pageSubtitle"/>
+                        <TextBlock Text="Manage contractor contact and billing profiles." Classes="pageSubtitle"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
-                        <TextBlock Text="DB pending" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                        <Ellipse x:Name="DbIndicator" Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DbStatus" Text="Not loaded" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
                     </StackPanel>
                 </Grid>
             </StackPanel>
 
+            <Border x:Name="StatusBanner" IsVisible="False" CornerRadius="6" BorderThickness="1" Padding="14,10">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <PathIcon x:Name="StatusIcon" Width="15" Height="15" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusText" Grid.Column="1" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Classes="ghost" Click="OnDismissStatusClick" Padding="4" ToolTip.Tip="Dismiss">
+                        <PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12"/>
+                    </Button>
+                </Grid>
+            </Border>
+
             <Grid ColumnDefinitions="1*, 1.2*" ColumnSpacing="16">
                 <Border Grid.Column="0" Classes="card">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="Add Contractor" Classes="sectionTitle"/>
+                    <StackPanel x:Name="FormPanel" Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <StackPanel Spacing="2">
+                                <TextBlock x:Name="FormTitle" Text="Add Contractor" Classes="sectionTitle"/>
+                                <TextBlock x:Name="FormHint" Text="ID is generated automatically." Classes="caption"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="ghost" Click="OnNewClick" Content="New / Clear"/>
+                        </Grid>
                         <Border Classes="divider"/>
 
                         <StackPanel Spacing="5">
                             <TextBlock Text="Full Name *" Classes="fieldLabel"/>
-                            <TextBox Classes="input" Watermark="Anna Nowak"/>
+                            <TextBox x:Name="NameInput" Classes="input" Watermark="Anna Nowak" MaxLength="200"/>
                         </StackPanel>
-
                         <StackPanel Spacing="5">
                             <TextBlock Text="Company *" Classes="fieldLabel"/>
-                            <TextBox Classes="input" Watermark="Nowak Logistics Sp. z o.o."/>
+                            <TextBox x:Name="CompanyInput" Classes="input" Watermark="Nowak Logistics Sp. z o.o." MaxLength="200"/>
                         </StackPanel>
-
                         <StackPanel Spacing="5">
                             <TextBlock Text="Email *" Classes="fieldLabel"/>
-                            <TextBox Classes="input" Watermark="anna@company.pl"/>
+                            <TextBox x:Name="EmailInput" Classes="input" Watermark="anna@company.pl" MaxLength="254"/>
                         </StackPanel>
-
                         <StackPanel Spacing="5">
                             <TextBlock Text="Phone Number *" Classes="fieldLabel"/>
-                            <TextBox Classes="input" Watermark="+48 500 600 700"/>
+                            <TextBox x:Name="PhoneInput" Classes="input" Watermark="+48 500 600 700" MaxLength="40"/>
                         </StackPanel>
 
-                        <Button Classes="primary"
-                                IsEnabled="False"
-                                HorizontalAlignment="Stretch"
-                                Margin="0,4,0,0"
-                                Content="Save Contractor"
-                                ToolTip.Tip="Connect AppDbContext.Contractors to enable saving"/>
+                        <Border Classes="divider"/>
+                        <TextBlock Text="Billing details (optional)" Classes="sectionTitle"/>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Tax Identifier / NIP" Classes="fieldLabel"/>
+                            <TextBox x:Name="TaxInput" Classes="input" Watermark="NIP / VAT ID" MaxLength="40"/>
+                        </StackPanel>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Street and Number" Classes="fieldLabel"/>
+                            <TextBox x:Name="AddressInput" Classes="input" Watermark="Street, building and unit" MaxLength="250"/>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="0.75*,1.25*" ColumnSpacing="10">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="Postal Code" Classes="fieldLabel"/>
+                                <TextBox x:Name="PostalInput" Classes="input" Watermark="00-000" MaxLength="20"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="City" Classes="fieldLabel"/>
+                                <TextBox x:Name="CityInput" Classes="input" Watermark="City" MaxLength="100"/>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Country" Classes="fieldLabel"/>
+                            <TextBox x:Name="CountryInput" Classes="input" Watermark="Country" MaxLength="100"/>
+                        </StackPanel>
+
+                        <Border x:Name="DeleteConfirmBar" IsVisible="False" Background="{StaticResource DangerSoftBrush}"
+                                BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Permanently delete this contractor? Linked contracts will prevent deletion." FontSize="13" TextWrapping="Wrap"/>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <Button Classes="secondary" Content="Keep" Click="OnCancelDeleteClick" HorizontalAlignment="Stretch"/>
+                                    <Button Grid.Column="1" Classes="dangerSolid" Content="Confirm Delete" Click="OnConfirmDeleteClick" HorizontalAlignment="Stretch"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Button x:Name="DeleteButton" Classes="danger" IsVisible="False" Content="Delete" Click="OnDeleteClick"/>
+                            <Button x:Name="SaveButton" Grid.Column="1" Classes="primary" Content="Save Contractor" Click="OnSaveClick" HorizontalAlignment="Stretch"/>
+                        </Grid>
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="1" Classes="card">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="Directory" Classes="sectionTitle"/>
+                <Border Grid.Column="1" Classes="card" VerticalAlignment="Top">
+                    <StackPanel x:Name="DirectoryPanel" Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Directory" Classes="sectionTitle"/>
+                                <TextBlock x:Name="DirectoryCount" Text="Loading..." Classes="caption"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="secondary" Click="OnRefreshClick" Content="Refresh"/>
+                        </Grid>
                         <Border Classes="divider"/>
+                        <TextBox x:Name="FilterInput" Classes="input" Watermark="Filter by ID, name, company, email, phone or NIP" TextChanged="OnFilterChanged"/>
 
-                        <TextBox Classes="input" Watermark="Filter by name, company, or email"/>
-
-                        <StackPanel Spacing="0">
-                            <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="12,9">
-                                <Grid ColumnDefinitions="0.45*, 1.2*, 1.35*, 1*" ColumnSpacing="10">
-                                    <TextBlock Grid.Column="0" Text="ID" Classes="tableHeader"/>
-                                    <TextBlock Grid.Column="1" Text="Name" Classes="tableHeader"/>
-                                    <TextBlock Grid.Column="2" Text="Company" Classes="tableHeader"/>
-                                    <TextBlock Grid.Column="3" Text="Phone" Classes="tableHeader"/>
-                                </Grid>
-                            </Border>
-
-                            <Border Background="{StaticResource BgInputBrush}"
-                                    BorderBrush="{StaticResource BorderSubtleBrush}"
-                                    BorderThickness="1,0,1,1"
-                                    CornerRadius="0,0,5,5"
-                                    Padding="24,48">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                    <TextBlock Text="No contractors loaded" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Connect AppDbContext.Contractors to display records." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
+                        <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5,5,0,0" Padding="12,9">
+                            <Grid ColumnDefinitions="0.4*,1.2*,1.25*,1.05*" ColumnSpacing="8">
+                                <TextBlock Text="ID" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="1" Text="Name" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="2" Text="Company" Classes="tableHeader"/>
+                                <TextBlock Grid.Column="3" Text="Phone" Classes="tableHeader"/>
+                            </Grid>
+                        </Border>
+                        <ListBox x:Name="DirectoryList" MaxHeight="540" SelectionChanged="OnDirectorySelectionChanged"
+                                 Background="{StaticResource BgInputBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="10,8"/>
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="data:Contractor">
+                                    <Grid ColumnDefinitions="0.4*,1.2*,1.25*,1.05*" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding ID}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <TextBlock Text="{Binding Name}" FontSize="13" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Email}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding Company}" FontSize="12.5" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding PhoneNumber}" FontSize="12.5" TextWrapping="Wrap"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Border x:Name="EmptyState" IsVisible="False" Background="{StaticResource BgInputBrush}" CornerRadius="5" Padding="16,30">
+                            <TextBlock x:Name="EmptyText" Text="No contractors found." FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </Border>
+                        <TextBlock Text="Select a record to edit or delete it." Classes="caption" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
             </Grid>

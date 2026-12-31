@@ -10,15 +10,19 @@ Project board: https://trello.com/b/1GgJVwFY/project-agenda
   - Look up clients with an explicit **By ID** / **By PESEL** mode selector to prevent numeric collisions between the two fields.
   - Edit existing records with automatic tax recalculation and an inline delete confirmation step.
   - In-page status banner for validation, database errors, and action confirmations.
-- **Contractors** (UI layouts ready; database wiring pending):
+- **Contractors** (contact profiles connected to PostgreSQL; remaining workflows pending):
   - **Contractor Details** — matches the `Contractors` table (`Name`, `Company`, `Email`, `PhoneNumber`).
   - **Contracts** — matches the `Contracts` table (`ContractorID`, `ContractNumber`, `StartDate`, `EndDate`, `Value`, `IsActive`).
   - **Contracts History** — filter bar and archive table layout with placeholder spreadsheet export action.
   - **Products** — matches the `Products` table (`Company`, `ProductName`, `SuggestedPrice`, `Comment`).
 
+## Contractor database migration
+
+After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema.
+
 ## Planned Features
 
-- Wire up PostgreSQL CRUD for `Contractors`, `Contracts`, and `Products`.
+- Wire up PostgreSQL CRUD for `Contracts` and `Products`.
 - Export database records to spreadsheets.
 - Generate downloadable invoices (*faktura*) populated from database records.
 

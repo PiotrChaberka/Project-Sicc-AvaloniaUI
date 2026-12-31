@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace Project_SICC.Data
 {
@@ -32,7 +32,7 @@ namespace Project_SICC.Data
                 .HasOne(c => c.Contractor)
                 .WithMany(ct => ct.Contracts)
                 .HasForeignKey(c => c.ContractorID)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }
