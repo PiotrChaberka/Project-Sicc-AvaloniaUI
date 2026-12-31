@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Avalonia;
@@ -27,6 +27,7 @@ public partial class MainWindowViewModel : ViewModelBase
         new ListItemTemplate(typeof(HomePageViewModel), "Home", "HomeRegular"),
         new ListItemTemplate(typeof(ClientsPageViewModel), "Clients", "ClientsRegular"),
         new ListItemTemplate(typeof(ContractorsPageViewModel), "Contractors", "ContractorsIcon"),
+        new ListItemTemplate(typeof(SpreadsheetExportViewModel), "Spreadsheet export", "SpreadsheetIcon"),
     };
 
     public MainWindowViewModel()
@@ -88,6 +89,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [RelayCommand]
     public void NavigateToContractors() => NavigateTo(typeof(ContractorsPageViewModel));
+
+    [RelayCommand]
+    public void NavigateToSpreadsheetExport() => NavigateTo(typeof(SpreadsheetExportViewModel));
 }
 
 public class ListItemTemplate

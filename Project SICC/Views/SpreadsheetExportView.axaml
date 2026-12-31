@@ -1,0 +1,176 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Project_SICC.Views.SpreadsheetExportView" SizeChanged="OnPageSizeChanged"
+             Background="{StaticResource BgCanvasBrush}">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.caption"><Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/></Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel MaxWidth="1200" Margin="28,22,28,20" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Spreadsheet export" Classes="pageTitle"/>
+                        <TextBlock Text="Choose the records and columns you need, then preview your spreadsheet." Classes="pageSubtitle" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="10,6" VerticalAlignment="Top">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Design preview" FontSize="11.5" Foreground="{StaticResource WarningBrush}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <PathIcon Data="{StaticResource SpreadsheetIcon}" Width="16" Height="16" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock Grid.Column="1" Text="Example records only. Review the workflow here; database access and file creation are not enabled." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    </Grid>
+                </Border>
+                <Grid x:Name="WorkspaceGrid" ColumnDefinitions="330,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+                    <StackPanel x:Name="ConfigPanel" Spacing="12">
+                        <Border Classes="card" Padding="16">
+                            <StackPanel Spacing="9">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Export setup" Classes="sectionTitle" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Classes="ghost" Content="Reset" Click="OnResetClick" Padding="8,4"/>
+                                </Grid>
+                                <Border Classes="divider"/>
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="Dataset" Classes="fieldLabel"/>
+                                    <ComboBox x:Name="DatasetInput" Classes="input" SelectionChanged="OnDatasetChanged" AutomationProperties.Name="Dataset">
+                                        <ComboBoxItem Content="Clients"/>
+                                        <ComboBoxItem Content="Contractors"/>
+                                        <ComboBoxItem Content="Contracts"/>
+                                        <ComboBoxItem Content="Contracts history"/>
+                                        <ComboBoxItem Content="Contract activity log"/>
+                                        <ComboBoxItem Content="Products"/>
+                                    </ComboBox>
+                                    <TextBlock x:Name="DatasetHint" Classes="caption" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="File format" Classes="fieldLabel"/>
+                                    <ComboBox x:Name="FormatInput" Classes="input" SelectionChanged="OnFormatChanged" AutomationProperties.Name="File format">
+                                        <ComboBoxItem Content="Excel workbook (.xlsx)"/>
+                                        <ComboBoxItem Content="CSV file (.csv)"/>
+                                    </ComboBox>
+                                    <TextBlock x:Name="FormatHint" Classes="caption" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <StackPanel x:Name="CsvPanel" IsVisible="False" Spacing="5">
+                                    <TextBlock Text="CSV delimiter" Classes="fieldLabel"/>
+                                    <ComboBox x:Name="DelimiterInput" Classes="input" SelectionChanged="OnSelectionOptionsChanged" AutomationProperties.Name="CSV delimiter">
+                                        <ComboBoxItem Content="Semicolon (;) — Polish Excel"/>
+                                        <ComboBoxItem Content="Comma (,) — standard CSV"/>
+                                    </ComboBox>
+                                    <TextBlock Text="UTF-8 encoding; international characters preserved." Classes="caption" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="File name" Classes="fieldLabel"/>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="7">
+                                        <TextBox x:Name="FileNameInput" Classes="input" TextChanged="OnTextOptionsChanged" Watermark="Export file name" AutomationProperties.Name="File name" MaxLength="120"/>
+                                        <TextBlock Grid.Column="1" x:Name="ExtensionText" Text=".xlsx" Classes="caption" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <TextBlock x:Name="FileNameError" IsVisible="False" FontSize="11.5" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="card" Padding="16">
+                            <StackPanel Spacing="9">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Filter records" Classes="sectionTitle" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Classes="ghost" Content="Clear" Click="OnClearFiltersClick" Padding="8,4"/>
+                                </Grid>
+                                <Border Classes="divider"/>
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="Search" Classes="fieldLabel"/>
+                                    <TextBox x:Name="SearchInput" Classes="input" Watermark="All records" TextChanged="OnTextOptionsChanged" AutomationProperties.Name="Search records"/>
+                                </StackPanel>
+                                <StackPanel x:Name="StatusPanel" IsVisible="False" Spacing="5">
+                                    <TextBlock x:Name="StatusLabel" Text="Status" Classes="fieldLabel"/>
+                                    <ComboBox x:Name="StatusInput" Classes="input" SelectionChanged="OnSelectionOptionsChanged" AutomationProperties.Name="Status filter"/>
+                                </StackPanel>
+                                <StackPanel x:Name="DatesPanel" IsVisible="False" Spacing="6">
+                                    <TextBlock x:Name="DateLabel" Classes="fieldLabel" Text="Date range (optional)"/>
+                                    <TextBlock Text="From" Classes="caption"/>
+                                    <DatePicker x:Name="FromInput" SelectedDateChanged="OnDateOptionsChanged" HorizontalAlignment="Stretch" AutomationProperties.Name="From date"/>
+                                    <TextBlock Text="To" Classes="caption"/>
+                                    <DatePicker x:Name="ToInput" SelectedDateChanged="OnDateOptionsChanged" HorizontalAlignment="Stretch" AutomationProperties.Name="To date"/>
+                                    <TextBlock Text="Leave either date blank for an open-ended range." Classes="caption" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="DateError" IsVisible="False" Foreground="{StaticResource WarningBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="Sort by" Classes="fieldLabel"/>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                        <ComboBox x:Name="SortInput" Classes="input" SelectionChanged="OnSelectionOptionsChanged" AutomationProperties.Name="Sort column"/>
+                                        <Button Grid.Column="1" x:Name="SortDirectionButton" Classes="secondary" Content="ASC" Click="OnSortDirectionClick" ToolTip.Tip="Toggle ascending / descending" AutomationProperties.Name="Sort direction"/>
+                                    </Grid>
+                                </StackPanel>
+                                <TextBlock Text="Filters affect the preview; an empty search includes all example records." Classes="caption" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel x:Name="ReviewPanel" Grid.Column="1" Spacing="12">
+                        <Border Classes="card" Padding="16">
+                            <StackPanel Spacing="9">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="Live preview" Classes="sectionTitle"/>
+                                        <TextBlock x:Name="PreviewNote" Text="Sample preview — not live data" Classes="caption" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Background="{StaticResource BgElevatedBrush}" CornerRadius="5" Padding="8,5" VerticalAlignment="Center">
+                                        <TextBlock x:Name="PreviewCount" Text="0 rows" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                    </Border>
+                                </Grid>
+                                <Border Classes="divider"/>
+                                <Border Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                        <StackPanel x:Name="PreviewTable" Spacing="0" MinHeight="96"/>
+                                    </ScrollViewer>
+                                </Border>
+                                <TextBlock x:Name="PreviewSummary" Classes="caption" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="card" Padding="16">
+                            <StackPanel Spacing="9">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Columns" Classes="sectionTitle" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" x:Name="ColumnCount" Classes="caption" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock Text="Only selected columns are exported. Private fields are excluded by default." Classes="caption" TextWrapping="Wrap"/>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <Button Classes="secondary" Content="Select safe" Click="OnSelectSafeClick" HorizontalAlignment="Stretch"/>
+                                    <Button Grid.Column="1" Classes="ghost" Content="Deselect all" Click="OnDeselectClick" HorizontalAlignment="Stretch"/>
+                                </Grid>
+                                <Border Classes="divider"/>
+                                <WrapPanel x:Name="ColumnPanel" Orientation="Horizontal"/>
+                                <StackPanel x:Name="PrivacyPanel" IsVisible="False" Spacing="8">
+                                    <Border Classes="divider"/>
+                                    <CheckBox x:Name="SensitiveInput" Content="Allow sensitive columns" IsCheckedChanged="OnPrivacyChanged" AutomationProperties.Name="Allow sensitive columns"/>
+                                    <TextBlock Text="Enable only when necessary. Each private field still requires explicit selection." Classes="caption" TextWrapping="Wrap"/>
+                                    <Border x:Name="PrivacyWarning" IsVisible="False" Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="10,8">
+                                        <TextBlock Text="Sensitive columns are selected. Review the recipient and storage location before exporting." Foreground="{StaticResource WarningBrush}" FontSize="12" TextWrapping="Wrap"/>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="cardSubtle">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Planned export safeguards" Classes="sectionTitle"/>
+                                <TextBlock Text="Read-only database access • formula-injection protection • save dialog with overwrite confirmation • cancellation and clear error feedback" Classes="pageSubtitle" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="22,13">
+            <Grid MaxWidth="1200" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="3" VerticalAlignment="Center">
+                    <TextBlock x:Name="FooterFile" Text="Export preview" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="FooterSummary" Classes="caption" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button Grid.Column="1" Classes="primary" IsEnabled="False" Content="Export file" MinWidth="130" ToolTip.Tip="File creation will be enabled after design approval"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

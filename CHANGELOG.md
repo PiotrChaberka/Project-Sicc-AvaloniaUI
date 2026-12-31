@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-31 - Spreadsheet export design preview
+
+- Added a navigable, responsive export prototype with fictional datasets, format and column selection, filters, live sample preview, and privacy opt-in. Actual database reads and file creation remain disabled in this version.
+- Added a Home quick-access card and navigation for Spreadsheet export.
+
 ## 1.1.0 - 2026-12-31 - Contracts, history and products
 
 - Implemented contract and product creation, editing, search, validation and confirmed deletion.

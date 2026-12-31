@@ -26,7 +26,7 @@ After backing up an existing database, run `dotnet ef database update` from the 
 
 ## Planned Features
 
-- Export database records to spreadsheets.
+- Spreadsheet export UI is available as a design preview (fictional records only): dataset, CSV/XLSX format, filters, selected columns and sensitivity warning. Database integration and actual file generation are pending design approval.
 - Generate downloadable invoices (*faktura*) populated from database records.
 
 ## UI & Navigation Structure

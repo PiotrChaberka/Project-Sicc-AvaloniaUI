@@ -112,21 +112,6 @@
                                     Spacing="12"
                                     Margin="10,7"
                                     Opacity="0.6"
-                                    ToolTip.Tip="Planned: export database records to spreadsheets">
-                            <PathIcon Data="{StaticResource SpreadsheetIcon}"
-                                      Width="16" Height="16"
-                                      Foreground="{StaticResource TextMutedBrush}"/>
-                            <TextBlock Text="Spreadsheet export"
-                                       FontSize="13"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       VerticalAlignment="Center"
-                                       IsVisible="{Binding IsPaneOpen}"/>
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="12"
-                                    Margin="10,7"
-                                    Opacity="0.6"
                                     ToolTip.Tip="Planned: generate downloadable faktura invoices">
                             <PathIcon Data="{StaticResource InvoicingRegular}"
                                       Width="16" Height="16"

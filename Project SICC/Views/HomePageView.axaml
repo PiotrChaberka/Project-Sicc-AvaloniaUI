@@ -21,7 +21,7 @@
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource TextPrimaryBrush}"
                                    TextWrapping="Wrap"/>
-                        <TextBlock Text="Manage clients, contractors, contracts, and product prices in local PostgreSQL."
+                        <TextBlock Text="Manage business records in local PostgreSQL and prepare spreadsheet exports."
                                    FontSize="13.5"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap"/>
@@ -38,7 +38,7 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="Sections" Classes="sectionTitle"/>
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
                     <!-- Clients Card -->
                     <Button Grid.Column="0"
                             Classes="navCard"
@@ -112,6 +112,28 @@
                             </StackPanel>
                         </Grid>
                     </Button>
+                    <!-- Spreadsheet export Card -->
+                    <Button Grid.Row="1" Grid.ColumnSpan="2" Classes="navCard" MinHeight="142" Click="OnOpenSpreadsheetClick">
+                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Border Classes="iconBox">
+                                    <PathIcon Data="{StaticResource SpreadsheetIcon}" Width="18" Height="18" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                </Border>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Design preview" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Grid.Row="1" Spacing="4">
+                                <TextBlock Text="Spreadsheet export" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock Text="Choose datasets, filters and columns, and preview CSV or Excel reports before saving." FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="Open" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <PathIcon Data="{StaticResource ArrowRightIcon}" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Button>
                 </Grid>
             </StackPanel>
 
@@ -136,7 +158,7 @@
                         <Border Grid.Column="2" Classes="cardSubtle">
                             <StackPanel Spacing="4">
                                 <TextBlock Text="2. Spreadsheet export" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
-                                <TextBlock Text="Fetch stored rows into a spreadsheet." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Preview selected data and prepare a spreadsheet." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
 

@@ -34,4 +34,8 @@ public partial class HomePageView : UserControl
     {
         GetMainViewModel()?.NavigateToContractors();
     }
+    private void OnOpenSpreadsheetClick(object? sender, RoutedEventArgs e)
+    {
+        GetMainViewModel()?.NavigateToSpreadsheetExport();
+    }
 }
