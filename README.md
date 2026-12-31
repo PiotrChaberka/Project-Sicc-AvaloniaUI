@@ -35,8 +35,8 @@ After backing up an existing database, run `dotnet ef database update` from the 
 ## Planned Features
 
 - Generate downloadable invoices (*faktura*) populated from database records.
-- Settings with own seller profile, business-client support and an independent unregistered activity tools visibility preference.
-- Simplified records: [planned sales ledger and year-specific quarterly limits](https://trello.com/c/Lf7qYhxF). Track amounts due from the operator's sales separately from payments received, customer revenue and supplier costs. The 2027 unregistered-activity threshold is PLN 11,137.50 per calendar quarter; thresholds vary by year and apply only to unregistered activity.
+- Extend Settings to designate the operator's own contractor profile as invoice issuer and support business buyers in Clients; the separate module visibility preference is already implemented.
+- Simplified records: [planned sales ledger and year-specific quarterly limits](https://trello.com/c/Lf7qYhxF). Filter and group eligible sales by the designated issuer contractor, separately tracking amounts due and payments received. Business buyers belong to Clients. CSV/XLSX exports will use those ledger records, not customer revenue or supplier costs. The 2027 unregistered-activity threshold is PLN 11,137.50 per calendar quarter; thresholds vary by year and apply only to unregistered activity.
 
 ## UI & Navigation Structure
 
@@ -58,5 +58,7 @@ Run the file-format checks without a database:
 ```powershell
 dotnet run --project tests/SpreadsheetExport.Checks/SpreadsheetExport.Checks.csproj -c Release
 ```
+
+To also exercise the Settings UI without a database, set the local environment variable `SICC_SETTINGS_UI_CHECKS=1` before running the same command. The Settings tests use isolated temporary preference files; they never modify the application's actual preference.
 
 For PostgreSQL and UI checks, prepare a uniquely named disposable empty database starting with `sicc_export_check_` and create the matching five-table schema using a schema-only dump. Set the `SICC_EXPORT_TEST_CONNECTION` environment variable to that disposable database's connection string locally (never commit it), then run the same command. The checks refuse a non-qualifying or nonempty database and insert only synthetic fixtures. Drop the disposable database afterwards. Never run these checks against the application database. The test runner verifies file contents, privacy projections, domain status mapping and UI interaction; the native file picker itself is an interactive operating-system dialog.

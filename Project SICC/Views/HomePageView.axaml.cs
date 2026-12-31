@@ -38,4 +38,8 @@ public partial class HomePageView : UserControl
     {
         GetMainViewModel()?.NavigateToSpreadsheetExport();
     }
+    private void OnOpenSimplifiedRecordsClick(object? sender, RoutedEventArgs e)
+    {
+        GetMainViewModel()?.NavigateToSimplifiedRecords();
+    }
 }

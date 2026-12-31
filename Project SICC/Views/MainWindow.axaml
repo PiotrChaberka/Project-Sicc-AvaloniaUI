@@ -86,13 +86,15 @@
                                 <DataTemplate DataType="{x:Type vm:ListItemTemplate}">
                                     <StackPanel Spacing="12"
                                                 Orientation="Horizontal"
-                                                ToolTip.Tip="{Binding Label}">
+                                                ToolTip.Tip="{Binding Tooltip}">
                                         <PathIcon Data="{Binding ListItemIcon}"
                                                   Width="17" Height="17"
                                                   VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding Label}"
-                                                   FontSize="13.5"
-                                                   VerticalAlignment="Center"/>
+                                        <StackPanel Spacing="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Label}" FontSize="13.5"/>
+                                            <TextBlock Text="PLANNED" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}"
+                                                       IsVisible="{Binding IsPlanned}"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>

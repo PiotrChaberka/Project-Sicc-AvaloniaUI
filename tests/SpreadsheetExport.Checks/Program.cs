@@ -18,6 +18,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Project_SICC;
 using Project_SICC.Data;
+using Project_SICC.Services;
 using Project_SICC.ViewModels;
 using Project_SICC.Views;
 using static Project_SICC.ViewModels.SpreadsheetExportViewModel;
@@ -51,25 +52,155 @@ internal static class Program
         {
             VerifyWriters(dir).GetAwaiter().GetResult();
             VerifyTaxRules();
+            VerifySettingsStore(dir);
             var connection=Environment.GetEnvironmentVariable("SICC_EXPORT_TEST_CONNECTION");
-            if(!string.IsNullOrWhiteSpace(connection))
+            DbContextOptions<AppDbContext>? options=null;
+            SpreadsheetExportService? service=null;
+            if (!string.IsNullOrWhiteSpace(connection))
             {
                 var cs=new NpgsqlConnectionStringBuilder(connection);
                 if(!cs.Database!.StartsWith("sicc_export_check_",StringComparison.Ordinal) || cs.Database.Length<28)
                     throw new InvalidOperationException("Integration tests require a uniquely named disposable sicc_export_check_ database.");
-                var options=new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(cs.ConnectionString).Options;
-                var service=new SpreadsheetExportService(()=>new AppDbContext(options));
+                options=new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(cs.ConnectionString).Options;
+                service=new SpreadsheetExportService(()=>new AppDbContext(options));
+                // Run async DB setup before Avalonia installs its UI synchronization context.
                 VerifyDatabase(options,service).GetAwaiter().GetResult();
+            }
+            if (service is not null || Environment.GetEnvironmentVariable("SICC_SETTINGS_UI_CHECKS") == "1")
+            {
+                AppBuilder.Configure<ReviewApp>().UsePlatformDetect().SetupWithoutStarting();
+                VerifySettingsUi(dir);
+            }
+            else Console.WriteLine("SKIP: settings UI check (set SICC_SETTINGS_UI_CHECKS=1 to run without PostgreSQL).");
+            if(service is not null && options is not null)
+            {
                 VerifyUi(service);
                 VerifyClientTaxUi(options);
             }
             else Console.WriteLine("SKIP: PostgreSQL and UI checks (SICC_EXPORT_TEST_CONNECTION not provided).");
+
             Console.WriteLine($"Passed {_passed} checks.");
             // Optional reviewer directory contains exclusively synthetic outputs.
             if(args.Length==1) foreach(var file in Directory.GetFiles(dir))File.Copy(file,Path.Combine(args[0],Path.GetFileName(file)),false);
         }
         finally { Directory.Delete(dir,true); }
     }
+
+    private static void VerifySettingsStore(string dir)
+    {
+        var path = Path.Combine(dir, "settings-tests", "navigation-preferences.json");
+        var store = new NavigationPreferencesStore(path);
+        var initial = store.Load();
+        Check(initial.Visibility && initial.Warning is null && !File.Exists(path), "Missing settings default to visible planned module without writing");
+        Check(store.TrySave(false, out var error) && error is null, "Save hidden preference to isolated file");
+        var restarted = new NavigationPreferencesStore(path).Load();
+        Check(!restarted.Visibility && restarted.Warning is null, "Hidden preference persists across new instances");
+        Check(store.TrySave(true, out _) && new NavigationPreferencesStore(path).Load().Visibility, "Visible preference persists across restart");
+        using (var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path)))
+            Check(json.RootElement.EnumerateObject().Count() == 1, "Settings persistence contains only the navigation preference");
+
+        File.WriteAllText(path, "{ corrupt");
+        var corrupt = store.Load();
+        Check(corrupt.Visibility && corrupt.Warning is not null, "Corrupt settings fall back to default with warning");
+        Check(store.TrySave(false, out _) && !store.Load().Visibility, "Explicit save recovers corrupted settings");
+
+        var occupied = Path.Combine(dir, "settings-directory-occupied");
+        Directory.CreateDirectory(occupied);
+        var failing = new NavigationPreferencesStore(occupied);
+        Check(!failing.TrySave(false, out var saveError) && saveError is not null, "Failed write reports error without overwriting existing directory");
+        Check(!Directory.EnumerateFiles(dir, ".navigation-*.tmp").Any(), "Failed preference save cleans up temporary file");
+    }
+
+    private static void VerifySettingsUi(string dir)
+    {
+        var path = Path.Combine(dir, "settings-ui", "navigation-preferences.json");
+        var nav = new MainWindowViewModel(new NavigationPreferencesStore(path));
+        Check(nav.Items.Any(i => i.ModelType == typeof(SettingsPageViewModel)), "Settings always appears in navigation");
+        Check(nav.Items.Any(i => i.ModelType == typeof(SimplifiedRecordsPageViewModel)), "Planned module visible by default");
+        var shell = new MainWindow { DataContext = nav };
+        var navList = shell.FindControl<ListBox>("NavList")!;
+        Dispatcher.UIThread.RunJobs();
+        Check(navList.Items.Count == nav.Items.Count, "Sidebar binds to actual optional page collection");
+
+        var home = (HomePageView)new ViewLocator().Build(nav.CurrentPage)!;
+        home.DataContext = nav.CurrentPage;
+        Dispatcher.UIThread.RunJobs();
+        Check(home.FindControl<Button>("SimplifiedRecordsCard")!.IsVisible, "Home planned module card visible");
+
+        nav.NavigateToSettings();
+        var settingsVm = (SettingsPageViewModel)nav.CurrentPage;
+        var view = (SettingsPageView)new ViewLocator().Build(settingsVm)!;
+        view.DataContext = settingsVm;
+        var window = new Window
+        {
+            Width=800, Height=500, Content=view, ShowActivated=false, ShowInTaskbar=false,
+            Position=new PixelPoint(-10000,-10000), SystemDecorations=SystemDecorations.None
+        };
+        window.Show();
+        window.UpdateLayout();
+        void Pump(){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+        try
+        {
+            var toggle = view.FindControl<ToggleSwitch>("VisibilityToggle")!;
+            var save = view.FindControl<Button>("SaveButton")!;
+            var discard = view.FindControl<Button>("ResetButton")!;
+            Pump();
+            Check(toggle.IsChecked == true && !save.IsEffectivelyEnabled, "Settings toggle reflects stored default; no unsaved changes");
+            toggle.IsChecked = false; Pump();
+            Check(!settingsVm.ShowUnregisteredActivityTools && save.IsEffectivelyEnabled && nav.ShowUnregisteredActivityTools, "Toggle creates draft without changing navigation");
+            discard.Command!.Execute(null); Pump();
+            Check(toggle.IsChecked == true && !save.IsEffectivelyEnabled, "Discard restores saved visibility");
+
+            toggle.IsChecked = false; Pump();
+            save.Command!.Execute(null); Pump();
+            Check(!nav.ShowUnregisteredActivityTools && !nav.Items.Any(i=>i.ModelType == typeof(SimplifiedRecordsPageViewModel)),
+                "Saving hidden setting removes sidebar item immediately");
+            Check(nav.CurrentPage is SettingsPageViewModel && navList.Items.Count == nav.Items.Count &&
+                  !navList.Items.OfType<ListItemTemplate>().Any(i=>i.ModelType == typeof(SimplifiedRecordsPageViewModel)),
+                "Actual sidebar updates while Settings remains active");
+            Check(!new NavigationPreferencesStore(path).Load().Visibility && settingsVm.StatusMessage.StartsWith("Preference saved"),
+                "Settings reports successful persistent save");
+
+            nav.TriggerPane(); Pump();
+            Check(!nav.IsPaneOpen && !nav.Items.Any(i=>i.ModelType==typeof(SimplifiedRecordsPageViewModel)), "Collapsed sidebar also excludes hidden module");
+            nav.NavigateToSimplifiedRecordsCommand.Execute(null); Pump();
+            Check(nav.CurrentPage is HomePageViewModel && nav.SelectedListItem?.ModelType==typeof(HomePageViewModel),
+                "Hidden module command safely returns to Home");
+            var hiddenHome = (HomePageView)new ViewLocator().Build(nav.CurrentPage)!;
+            hiddenHome.DataContext=nav.CurrentPage; Pump();
+            Check(!hiddenHome.FindControl<Button>("SimplifiedRecordsCard")!.IsVisible, "Home shortcut hidden");
+            var restartNav = new MainWindowViewModel(new NavigationPreferencesStore(path));
+            Check(!restartNav.ShowUnregisteredActivityTools && !restartNav.Items.Any(i=>i.ModelType==typeof(SimplifiedRecordsPageViewModel)),
+                "Restart navigation honors hidden preference");
+
+            nav.NavigateToSettings();
+            var restoredVm=(SettingsPageViewModel)nav.CurrentPage;
+            restoredVm.ShowUnregisteredActivityTools=true;
+            restoredVm.SaveCommand.Execute(null);Pump();
+            Check(nav.Items.Count(i=>i.ModelType==typeof(SimplifiedRecordsPageViewModel))==1, "Showing module again restores one navigation item");
+            nav.NavigateToSimplifiedRecords();
+            Check(nav.CurrentPage is SimplifiedRecordsPageViewModel &&
+                  new ViewLocator().Build(nav.CurrentPage) is SimplifiedRecordsPageView,
+                "Optional navigation opens planned placeholder");
+            Check(nav.TrySetUnregisteredActivityToolsVisibility(false) is null && nav.CurrentPage is HomePageViewModel,
+                "Hiding current optional page safely navigates Home");
+            Check(!nav.Items.Any(i=>i.ModelType==typeof(SimplifiedRecordsPageViewModel)), "No stale optional navigation item remains");
+            nav.TriggerPane();
+            Check(nav.IsPaneOpen && nav.Items.Any(i=>i.ModelType==typeof(SettingsPageViewModel)), "Settings remains accessible in expanded sidebar");
+
+            var failPath=Path.Combine(dir,"settings-ui-occupied");
+            Directory.CreateDirectory(failPath);
+            var failNav=new MainWindowViewModel(new NavigationPreferencesStore(failPath));
+            failNav.NavigateToSettings();
+            var failVm=(SettingsPageViewModel)failNav.CurrentPage;
+            failVm.ShowUnregisteredActivityTools=false;
+            failVm.SaveCommand.Execute(null);
+            Check(failVm.IsWarning && failVm.HasChanges && failNav.ShowUnregisteredActivityTools,
+                "Failed save retains existing navigation and allows retry");
+        }
+        finally {window.Close(); shell.Close();}
+    }
+
 
     private static void VerifyTaxRules()
     {
@@ -240,8 +371,7 @@ internal static class Program
 
     private static void VerifyUi(SpreadsheetExportService service)
     {
-        AppBuilder.Configure<ReviewApp>().UsePlatformDetect().SetupWithoutStarting();
-        var nav=new MainWindowViewModel();nav.NavigateToSpreadsheetExport();
+        var nav=new MainWindowViewModel(new NavigationPreferencesStore(Path.Combine(Path.GetTempPath(), "sicc-uncreated-test-"+Guid.NewGuid().ToString("N"), "navigation.json")));nav.NavigateToSpreadsheetExport();
         Check(nav.CurrentPage is SpreadsheetExportViewModel&&nav.SelectedListItem?.Label=="Spreadsheet export","Home navigation selects exporter sidebar item");
         Check(AppVersion.Display == $"v{typeof(AppVersion).Assembly.GetName().Version!.ToString(3)}","Version display derives from the project assembly");
         var v=new SpreadsheetExportView(service);

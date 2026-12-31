@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 - 2026-12-31 - Application settings and optional module visibility
+
+- Added Settings with an explicit Show unregistered activity tools preference and Save/Discard actions.
+- Persist the preference locally and atomically; the planned Simplified records card and menu entry default to visible, can be hidden across restarts, and safely return Home if navigation is attempted while hidden.
+- Added a clearly labelled placeholder; financial records, calculations, issuer selection and exports remain planned. Visibility has no impact on legal business status or PostgreSQL records.
+- Added 29 isolated preference and navigation checks, covering recovery, restart persistence, failed saves, Home/side navigation and expanded/collapsed sidebar states.
+
 ## 1.4.0 - 2026-12-31 - Custom client tax estimates
 
 - Added custom tax amount and editable tax rate modes on both Add Client and Edit Client; retained 19% as the initial example rate, not a statutory tax calculation.

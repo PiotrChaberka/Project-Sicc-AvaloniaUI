@@ -1,4 +1,4 @@
-﻿<Styles xmlns="https://github.com/avaloniaui"
+<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
         <!-- Vector icons (24x24 friendly geometries) used via PathIcon across the app -->
         <Style>
@@ -15,6 +15,8 @@
                         <StreamGeometry x:Key="HistoryIcon">M12,3 A9,9 0 1,0 21,12 H19 A7,7 0 1,1 12,5 C13.93,5 15.68,5.78 16.95,7.05 L14,10 H21 V3 L18.36,5.64 A8.96,8.96 0 0,0 12,3 Z M11,7.5 V12.5 L15.2,15 L16.2,13.3 L13,11.4 V7.5 H11 Z</StreamGeometry>
                         <StreamGeometry x:Key="ProductsIcon">M12,2 L21,6.5 V17.5 L12,22 L3,17.5 V6.5 L12,2 Z M12,4.2 L5.8,7.3 L12,10.4 L18.2,7.3 L12,4.2 Z M5,9.1 V16.3 L11,19.3 V12.1 L5,9.1 Z M19,9.1 L13,12.1 V19.3 L19,16.3 V9.1 Z</StreamGeometry>
                         <StreamGeometry x:Key="SpreadsheetIcon">M4,3 H20 A2,2 0 0,1 22,5 V19 A2,2 0 0,1 20,21 H4 A2,2 0 0,1 2,19 V5 A2,2 0 0,1 4,3 Z M4,5 V8.5 H20 V5 H4 Z M4,10.5 V14 H10 V10.5 H4 Z M12,10.5 V14 H20 V10.5 H12 Z M4,16 V19 H10 V16 H4 Z M12,16 V19 H20 V16 H12 Z</StreamGeometry>
+
+                        <StreamGeometry x:Key="SettingsIcon">M3,5 H21 V7 H3 Z M7,3 H9 V9 H7 Z M3,11 H21 V13 H3 Z M15,9 H17 V15 H15 Z M3,17 H21 V19 H3 Z M10,15 H12 V21 H10 Z</StreamGeometry>
 
                         <!-- Actions -->
                         <StreamGeometry x:Key="ArrowLeftIcon">M19,11 H7.83 L12.71,6.12 L11.29,4.7 L4,12 L11.29,19.3 L12.71,17.88 L7.83,13 H19 V11 Z</StreamGeometry>

@@ -1,6 +1,10 @@
-﻿namespace Project_SICC.ViewModels;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Project_SICC.Services;
 
-public class HomePageViewModel : ViewModelBase
+namespace Project_SICC.ViewModels;
+
+public partial class HomePageViewModel : ViewModelBase
 {
-    
+    [ObservableProperty]
+    private bool _showUnregisteredActivityTools = NavigationPreferencesStore.DefaultVisibility;
 }

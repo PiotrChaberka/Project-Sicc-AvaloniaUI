@@ -1,10 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Project_SICC.ViewModels"
         xmlns:app="using:Project_SICC"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="720"
-             x:Class="Project_SICC.Views.HomePageView" Loaded="OnLoaded">
+             x:Class="Project_SICC.Views.HomePageView" x:DataType="vm:HomePageViewModel" Loaded="OnLoaded">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel MaxWidth="980"
@@ -135,6 +136,27 @@
                         </Grid>
                     </Button>
                 </Grid>
+                <!-- Optional planned module (visibility is a UI preference, not legal status) -->
+                <Button x:Name="SimplifiedRecordsCard" Classes="navCard" MinHeight="142" Click="OnOpenSimplifiedRecordsClick"
+                        IsVisible="{Binding ShowUnregisteredActivityTools}">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Border Classes="iconBox">
+                                <PathIcon Data="{StaticResource DocumentIcon}" Width="18" Height="18" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Grid.Column="2" Text="PLANNED" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" Spacing="4">
+                            <TextBlock Text="Simplified records" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Text="Planned sales ledger, yearly and quarterly revenue overview, and year-specific limits for unregistered activity." FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="View roadmap" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <PathIcon Data="{StaticResource ArrowRightIcon}" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"/>
+                        </StackPanel>
+                    </Grid>
+                </Button>
+
             </StackPanel>
 
             <!-- Workflow Roadmap Card -->

@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Project_SICC.ViewModels"
+             x:Class="Project_SICC.Views.SettingsPageView"
+             x:DataType="vm:SettingsPageViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.preferenceStatus.warning"><Setter Property="Foreground" Value="{StaticResource WarningBrush}"/></Style>
+    </UserControl.Styles>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="900" Margin="32,28,32,32" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Settings" Classes="pageTitle"/>
+                <TextBlock Text="Make SICC work the way you prefer." Classes="pageSubtitle" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <Border Classes="card">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Modules &amp; navigation" Classes="sectionTitle"/>
+                        <TextBlock Text="Choose which optional modules are shown in the workspace." Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Border Classes="divider"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Show unregistered activity tools" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Display the planned Simplified records module on Home and in the sidebar. The ledger, quarterly limits, and payment tracking are still under development." Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ToggleSwitch x:Name="VisibilityToggle" Grid.Column="1" IsChecked="{Binding ShowUnregisteredActivityTools, Mode=TwoWay}"
+                                      OnContent="Visible" OffContent="Hidden" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Show unregistered activity tools"/>
+                    </Grid>
+                    <Border Classes="cardSubtle">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <PathIcon Data="{StaticResource InfoIcon}" Width="16" Height="16" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,3,0,0"/>
+                            <TextBlock Grid.Column="1" Text="This is a display preference only. It does not change your legal business status, tax obligations, existing records, or database."
+                                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap"/>
+                        </Grid>
+                    </Border>
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                        <TextBlock Text="Preferences are stored locally." Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        <Button x:Name="ResetButton" Grid.Column="2" Classes="secondary" Content="Discard" Command="{Binding ResetCommand}"/>
+                        <Button x:Name="SaveButton" Grid.Column="3" Classes="primary" Content="Save changes" Command="{Binding SaveCommand}"/>
+                    </Grid>
+                    <TextBlock IsVisible="{Binding HasChanges}" Text="Unsaved changes. Save to apply the visibility preference." Foreground="{StaticResource WarningBrush}" FontSize="12" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="StatusText" Classes="preferenceStatus" Classes.warning="{Binding IsWarning}" IsVisible="{Binding HasStatus}" Text="{Binding StatusMessage}"
+                               FontSize="12" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Project_SICC.Views.SimplifiedRecordsPageView">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="900" Margin="32,28,32,32" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Simplified records" Classes="pageTitle"/>
+                <TextBlock Text="A planned sales ledger and calendar-quarter revenue overview." Classes="pageSubtitle" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Border Classes="iconBox">
+                            <PathIcon Data="{StaticResource DocumentIcon}" Width="18" Height="18" Foreground="{StaticResource TextPrimaryBrush}"/>
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="Coming soon" Classes="sectionTitle" VerticalAlignment="Center"/>
+                        <Border Grid.Column="2" Classes="cardSubtle" Padding="8,4" VerticalAlignment="Center">
+                            <TextBlock Text="PLANNED" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </Border>
+                    </Grid>
+                    <Border Classes="divider"/>
+                    <TextBlock Text="The planned module will track eligible sales by a designated issuer contractor profile, separate amounts due from payments received, and show annual and quarterly totals. Business buyers will be clients. CSV and Excel export are planned."
+                               Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap"/>
+                    <TextBlock Text="There are no active ledger features or threshold calculations on this page yet. You can hide this planned module in Settings."
+                               Foreground="{StaticResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
