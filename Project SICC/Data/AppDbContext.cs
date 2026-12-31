@@ -4,6 +4,9 @@ namespace Project_SICC.Data
 {
     public class AppDbContext : DbContext
     {
+        public AppDbContext() { }
+        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
         public DbSet<Client> Clients { get; set; }  // keep this for your code usage
 
         public DbSet<Contractor> Contractors { get; set; }
@@ -13,6 +16,7 @@ namespace Project_SICC.Data
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
+            if (optionsBuilder.IsConfigured) return;
             optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=clientdb;Username=postgres;Password=1215");
         }
 

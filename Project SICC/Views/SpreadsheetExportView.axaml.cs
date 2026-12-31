@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
+using Project_SICC.Data;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -16,12 +20,20 @@ namespace Project_SICC.Views;
 
 public partial class SpreadsheetExportView : UserControl
 {
-    private Dataset _dataset = Samples[0];
+    private Dataset _dataset = Datasets[0];
     private readonly Dictionary<int, CheckBox> _fields = new();
-    private bool _ready, _updating, _descending, _compact;
+    private bool _ready, _updating, _descending, _compact, _attached, _loading, _available, _exporting;
+    private readonly SpreadsheetExportService _service;
+    private Row[] _sourceRows = Array.Empty<Row>(), _visible = Array.Empty<Row>();
+    private HashSet<int> _requestedSensitive = new();
+    private CancellationTokenSource? _loadCts, _exportCts;
+    private bool _canExport;
 
-    public SpreadsheetExportView()
+    public SpreadsheetExportView() : this(new SpreadsheetExportService()) { }
+
+    internal SpreadsheetExportView(SpreadsheetExportService service)
     {
+        _service = service;
         InitializeComponent();
         _ready = true;
         Reset();
@@ -41,9 +53,9 @@ public partial class SpreadsheetExportView : UserControl
 
     private void LoadDataset(int index)
     {
-        if (index < 0 || index >= Samples.Count) return;
+        if (index < 0 || index >= Datasets.Count) return;
         _updating = true;
-        _dataset = Samples[index];
+        _dataset = Datasets[index];
         DatasetHint.Text = _dataset.Description;
         FileNameInput.Text = $"sicc_{_dataset.Slug}_{DateTime.Today:yyyy-MM-dd}";
         SearchInput.Text = "";
@@ -82,7 +94,7 @@ public partial class SpreadsheetExportView : UserControl
             ColumnPanel.Children.Add(checkbox);
         }
         _updating = false;
-        RebuildPreview();
+        if (_attached) BeginLoad(); else RebuildPreview();
     }
 
     private void OnDatasetChanged(object? sender, SelectionChangedEventArgs e)
@@ -102,13 +114,13 @@ public partial class SpreadsheetExportView : UserControl
         bool csv = FormatInput.SelectedIndex == 1;
         CsvPanel.IsVisible = csv;
         ExtensionText.Text = csv ? ".csv" : ".xlsx";
-        FormatHint.Text = csv ? "Lightweight text file, compatible with spreadsheet tools."
+        FormatHint.Text = csv ? "UTF-8 text file. Spreadsheet apps may auto-format identifiers; use Excel for exact text types."
             : "Recommended for Excel: typed dates, numbers and clean column headers.";
     }
 
     private void OnOptionsChanged(object? sender, EventArgs e)
     {
-        if (_ready && !_updating) RebuildPreview();
+        if (_ready && !_updating) UpdateSelection();
     }
 
     private void OnSelectionOptionsChanged(object? sender, SelectionChangedEventArgs e) => OnOptionsChanged(sender, e);
@@ -127,7 +139,7 @@ public partial class SpreadsheetExportView : UserControl
             if (!allow) checkbox.IsChecked = false;
         }
         _updating = false;
-        RebuildPreview();
+        UpdateSelection();
     }
 
     private void OnSelectSafeClick(object? sender, RoutedEventArgs e)
@@ -139,7 +151,7 @@ public partial class SpreadsheetExportView : UserControl
         foreach (var (index, checkbox) in _fields)
             checkbox.IsEnabled = !_dataset.Fields[index].Sensitive;
         _updating = false;
-        RebuildPreview();
+        UpdateSelection();
     }
 
     private void OnDeselectClick(object? sender, RoutedEventArgs e)
@@ -147,7 +159,7 @@ public partial class SpreadsheetExportView : UserControl
         _updating = true;
         foreach (var checkbox in _fields.Values) checkbox.IsChecked = false;
         _updating = false;
-        RebuildPreview();
+        UpdateSelection();
     }
 
     private void OnResetClick(object? sender, RoutedEventArgs e) => Reset();
@@ -183,11 +195,12 @@ public partial class SpreadsheetExportView : UserControl
         Grid.SetRow(ReviewPanel, compact ? 1 : 0);
     }
 
+    private int[] SelectedColumns() => _fields.Where(pair => pair.Value.IsChecked == true &&
+        (!_dataset.Fields[pair.Key].Sensitive || SensitiveInput.IsChecked == true)).Select(pair => pair.Key).OrderBy(i=>i).ToArray();
+
     private void RebuildPreview()
     {
-        var selected = _fields.Where(pair => pair.Value.IsChecked == true &&
-            (!_dataset.Fields[pair.Key].Sensitive || SensitiveInput.IsChecked == true))
-            .Select(pair => pair.Key).ToArray();
+        var selected = SelectedColumns();
         bool containsSensitive = selected.Any(i => _dataset.Fields[i].Sensitive);
         PrivacyWarning.IsVisible = containsSensitive;
         ColumnCount.Text = $"{selected.Length} of {_dataset.Fields.Length} selected";
@@ -201,9 +214,9 @@ public partial class SpreadsheetExportView : UserControl
         string term = SearchInput.Text?.Trim() ?? "";
         string? status = StatusPanel.IsVisible && StatusInput.SelectedIndex > 0
             ? StatusInput.SelectedItem as string : null;
-        var filtered = _dataset.Rows.Where(row =>
+        var filtered = _sourceRows.Where(row =>
             (term.Length == 0 || row.Values.Where((_, i) => !_dataset.Fields[i].Sensitive || selected.Contains(i))
-                .Any(value => value.Contains(term, StringComparison.OrdinalIgnoreCase))) &&
+                .Any(value => DisplayValue(value).Contains(term, StringComparison.OrdinalIgnoreCase))) &&
             (status is null || row.Status == status) &&
             (!from.HasValue || row.Date.HasValue && row.Date.Value.Date >= from.Value) &&
             (!to.HasValue || row.Date.HasValue && row.Date.Value.Date <= to.Value));
@@ -211,43 +224,206 @@ public partial class SpreadsheetExportView : UserControl
         if (sortIndex >= 0)
         {
             filtered = _descending
-                ? filtered.OrderByDescending(row => SortValue(row.Values[sortIndex]), StringComparer.OrdinalIgnoreCase)
-                : filtered.OrderBy(row => SortValue(row.Values[sortIndex]), StringComparer.OrdinalIgnoreCase);
+                ? filtered.OrderByDescending(row => row.Values[sortIndex], ValueComparer.Instance)
+                : filtered.OrderBy(row => row.Values[sortIndex], ValueComparer.Instance);
         }
-        var rows = badDates ? Array.Empty<Example>() : filtered.ToArray();
-        PreviewCount.Text = $"{rows.Length} of {_dataset.Rows.Length} sample rows";
+        var rows = badDates || !_available ? Array.Empty<Row>() : filtered.ToArray();
+        _visible = rows;
+        PreviewCount.Text = _loading ? "Loading..." : !_available ? "Unavailable" : $"{rows.Length} of {_sourceRows.Length} rows";
         PreviewTable.Children.Clear();
-        if (badDates) ShowEmpty("Choose a valid date range to preview records.");
+        if (_loading) ShowEmpty("Loading records from PostgreSQL...");
+        else if (!_available) ShowEmpty("No data loaded. Select Refresh to try again.");
+        else if (badDates) ShowEmpty("Choose a valid date range to preview records.");
         else if (selected.Length == 0) ShowEmpty("Select at least one column to preview the export.");
         else if (rows.Length == 0)
         {
             AddRow(selected, null, true);
-            ShowEmpty("No example records match these filters.");
+            ShowEmpty("No records match these filters.");
         }
         else
         {
             AddRow(selected, null, true);
-            foreach (var row in rows.Take(5)) AddRow(selected, row, false);
+            foreach (var row in rows.Take(8)) AddRow(selected, row, false);
         }
 
         string filename = FileNameInput.Text?.Trim() ?? "";
         bool invalidName = string.IsNullOrWhiteSpace(filename) || filename.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
-            || filename.EndsWith(".", StringComparison.Ordinal) || filename.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase)
+            || filename.EndsWith(".", StringComparison.Ordinal) || IsReservedName(filename) || filename.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase)
             || filename.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
         FileNameError.Text = "Enter a valid file name without an extension.";
         FileNameError.IsVisible = invalidName;
         FooterFile.Text = invalidName ? "Choose a valid file name" : filename + ExtensionText.Text;
         PreviewSummary.Text = selected.Length == 0 ? "No columns selected."
-            : $"{selected.Length} columns • {rows.Length} matching example records" + (containsSensitive ? " • includes sensitive fields" : " • no flagged private fields");
+            : $"{selected.Length} columns • {rows.Length} matching records" + (containsSensitive ? " • includes sensitive fields" : " • no flagged private fields") + (rows.Length > 8 ? " • first 8 shown" : "");
         string format = FormatInput.SelectedIndex == 1
             ? (DelimiterInput.SelectedIndex == 1 ? "CSV, comma" : "CSV, semicolon") : "Excel workbook";
-        FooterSummary.Text = $"{format}  |  {rows.Length} sample rows · {selected.Length} columns  |  Export disabled in design preview";
+        FooterSummary.Text = $"{format}  |  {rows.Length} rows · {selected.Length} columns" + (_loading ? "  |  Refreshing data..." : _exporting ? "  |  Exporting..." : "");
+        _canExport = _available && !_loading && !_exporting && !badDates && !invalidName && rows.Length > 0 && selected.Length > 0;
+        ExportButton.IsEnabled = _canExport;
+        CancelButton.IsVisible = _loading || _exporting;
+        RefreshButton.IsEnabled = !_exporting && !_loading;
+        ConfigPanel.IsEnabled = ReviewPanel.IsEnabled = !_exporting;
+        DbStatus.Text = _loading ? "Loading" : _available ? "Connected" : "Not connected";
+        DbIndicator.Fill = ModuleUi.Brush(_available && !_loading ? "SuccessBrush" : "WarningBrush");
     }
 
-    // Sort only fictional preview values; real export will sort typed database data.
-    private static string SortValue(string value) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number)
-            ? number.ToString("000000000000000.0000", CultureInfo.InvariantCulture) : value;
+    private static string DisplayValue(object? value) => value switch
+    {
+        null => "",
+        decimal amount => amount.ToString("N2", CultureInfo.CurrentCulture),
+        DateTime date => date.TimeOfDay == TimeSpan.Zero ? date.ToString("yyyy-MM-dd") : date.ToString("yyyy-MM-dd HH:mm:ss"),
+        _ => Convert.ToString(value, CultureInfo.CurrentCulture) ?? ""
+    };
+
+    private sealed class ValueComparer : IComparer<object?>
+    {
+        public static ValueComparer Instance { get; } = new();
+        public int Compare(object? a, object? b)
+        {
+            if (ReferenceEquals(a,b)) return 0;
+            if (a is null) return -1;
+            if (b is null) return 1;
+            if (a is IComparable comparable && a.GetType()==b.GetType() && a is not string) return comparable.CompareTo(b);
+            return StringComparer.CurrentCultureIgnoreCase.Compare(DisplayValue(a), DisplayValue(b));
+        }
+    }
+
+    private static bool IsReservedName(string name)
+    {
+        string stem = name.Split('.')[0].ToUpperInvariant();
+        return stem is "CON" or "PRN" or "AUX" or "NUL" || stem.Length==4 &&
+               (stem.StartsWith("COM",StringComparison.Ordinal) || stem.StartsWith("LPT",StringComparison.Ordinal)) &&
+               stem[3] is >= '1' and <= '9';
+    }
+
+
+    private void OnLoaded(object? sender, RoutedEventArgs e)
+    {
+        if (Design.IsDesignMode || _attached) return;
+        _attached = true;
+        BeginLoad();
+    }
+
+    private void OnUnloaded(object? sender, RoutedEventArgs e)
+    {
+        _attached = false;
+        _loadCts?.Cancel();
+        _exportCts?.Cancel();
+        _sourceRows = _visible = Array.Empty<Row>();
+        _available = false;
+    }
+
+    private void UpdateSelection()
+    {
+        var sensitive = SelectedColumns().Where(i=>_dataset.Fields[i].Sensitive).ToHashSet();
+        if (_attached && !_requestedSensitive.SetEquals(sensitive)) BeginLoad();
+        else RebuildPreview();
+    }
+
+    private void OnRefreshClick(object? sender, RoutedEventArgs e) => BeginLoad();
+
+    private async void BeginLoad()
+    {
+        if (!_attached || _exporting) return;
+        _loadCts?.Cancel();
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(35));
+        _loadCts = cts;
+        var dataset = _dataset;
+        var sensitive = SelectedColumns().Where(i=>dataset.Fields[i].Sensitive).ToHashSet();
+        _requestedSensitive = sensitive;
+        _sourceRows = _visible = Array.Empty<Row>();
+        _available = false;
+        _loading = true;
+        StatusBanner.IsVisible = false;
+        RebuildPreview();
+        try
+        {
+            var rows = await _service.LoadAsync(dataset,sensitive,cts.Token);
+            if (_loadCts != cts || !_attached) return;
+            _sourceRows = rows;
+            _available = true;
+            PreviewNote.Text = "Live database snapshot — refresh to reload";
+        }
+        catch (OperationCanceledException)
+        {
+            if (_loadCts == cts && _attached) ModuleUi.Message(StatusBanner,StatusText,"Loading cancelled or timed out. Refresh to try again.","Warning");
+        }
+        catch (Exception)
+        {
+            if (_loadCts == cts && _attached) ModuleUi.Message(StatusBanner,StatusText,"Could not load this dataset. Check the PostgreSQL connection and retry.","Danger");
+        }
+        finally
+        {
+            if (_loadCts==cts)
+            {
+                _loadCts=null; _loading=false;
+                if (_attached) RebuildPreview();
+            }
+            cts.Dispose();
+        }
+    }
+
+    private void OnCancelClick(object? sender, RoutedEventArgs e)
+    {
+        _loadCts?.Cancel();
+        _exportCts?.Cancel();
+    }
+
+    private void OnDismissStatusClick(object? sender, RoutedEventArgs e) => StatusBanner.IsVisible=false;
+
+    private async void OnExportClick(object? sender, RoutedEventArgs e)
+    {
+        if (!_canExport || _exporting) return;
+        var storage=TopLevel.GetTopLevel(this)?.StorageProvider;
+        if(storage is null || !storage.CanSave)
+        {
+            ModuleUi.Message(StatusBanner,StatusText,"A local save dialog is not available.","Danger");return;
+        }
+
+        // Snapshot exactly the rows, columns and format currently previewed.
+        var dataset=_dataset; var columns=SelectedColumns(); var rows=_visible.ToArray();
+        bool csv=FormatInput.SelectedIndex==1;
+        char delimiter=DelimiterInput.SelectedIndex==1?',':';';
+        string ext=csv?"csv":"xlsx";
+        var cts=new CancellationTokenSource();
+        _exportCts=cts; _exporting=true; StatusBanner.IsVisible=false; RebuildPreview();
+        try
+        {
+            var file=await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title="Export spreadsheet",
+                SuggestedFileName=(FileNameInput.Text?.Trim() ?? "sicc_export")+"."+ext,
+                DefaultExtension=ext, ShowOverwritePrompt=true,
+                FileTypeChoices=new[]{new FilePickerFileType(csv?"CSV document":"Excel workbook"){Patterns=new[]{"*."+ext}}}
+            });
+            if (file is null)
+            {
+                if(_attached) ModuleUi.Message(StatusBanner,StatusText,"Export cancelled. No file was written.","Warning");
+                return;
+            }
+            cts.Token.ThrowIfCancellationRequested();
+            string? path=file.TryGetLocalPath();
+            if(string.IsNullOrWhiteSpace(path)) { ModuleUi.Message(StatusBanner,StatusText,"Choose a local file destination for an atomic export.","Warning");return; }
+            if(!string.Equals(Path.GetExtension(path),"."+ext,StringComparison.OrdinalIgnoreCase))
+            { ModuleUi.Message(StatusBanner,StatusText,$"Choose a file ending in .{ext}.","Warning");return; }
+            // The native save dialog confirms existing-file overwrites. An
+            // unexpected new file appearing after this check is never overwritten.
+            bool overwrite=File.Exists(path);
+            await SpreadsheetFileWriter.WriteAsync(path,dataset,columns,rows,csv,delimiter,overwrite,cts.Token);
+            if(_attached) ModuleUi.Message(StatusBanner,StatusText,$"Exported {rows.Length} records to {Path.GetFileName(path)}.","Success");
+        }
+        catch(OperationCanceledException)
+        { if(_attached) ModuleUi.Message(StatusBanner,StatusText,"Export cancelled. No partial file was published.","Warning"); }
+        catch(Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Xml.XmlException)
+        { if(_attached) ModuleUi.Message(StatusBanner,StatusText,"Export could not be completed. Check the file format, destination, disk space and permissions.","Danger"); }
+        catch(Exception)
+        { if(_attached) ModuleUi.Message(StatusBanner,StatusText,"Export failed. No incomplete export was published.","Danger"); }
+        finally
+        {
+            _exportCts=null; _exporting=false; cts.Dispose();
+            if(_attached) RebuildPreview();
+        }
+    }
 
     private void ShowEmpty(string text)
     {
@@ -258,7 +434,7 @@ public partial class SpreadsheetExportView : UserControl
         });
     }
 
-    private void AddRow(int[] selected, Example? row, bool header)
+    private void AddRow(int[] selected, Row? row, bool header)
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions(string.Join(",", selected.Select(i => _dataset.Fields[i].Width))) };
         for (int c = 0; c < selected.Length; c++)
@@ -266,7 +442,7 @@ public partial class SpreadsheetExportView : UserControl
             int index = selected[c];
             var text = new TextBlock
             {
-                Text = header ? _dataset.Fields[index].Label : row!.Values[index],
+                Text = header ? _dataset.Fields[index].Label : DisplayValue(row!.Values[index]),
                 FontSize = header ? 11.5 : 12.5,
                 FontWeight = header ? FontWeight.SemiBold : FontWeight.Normal,
                 Foreground = ModuleUi.Brush(header ? "TextSecondaryBrush" : "TextPrimaryBrush"),

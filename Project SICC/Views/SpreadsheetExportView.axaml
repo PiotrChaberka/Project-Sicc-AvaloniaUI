@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Project_SICC.Views.SpreadsheetExportView" SizeChanged="OnPageSizeChanged"
+             x:Class="Project_SICC.Views.SpreadsheetExportView" SizeChanged="OnPageSizeChanged" Loaded="OnLoaded" Unloaded="OnUnloaded"
              Background="{StaticResource BgCanvasBrush}">
     <UserControl.Styles>
         <Style Selector="TextBlock.caption"><Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/></Style>
@@ -13,17 +13,23 @@
                         <TextBlock Text="Spreadsheet export" Classes="pageTitle"/>
                         <TextBlock Text="Choose the records and columns you need, then preview your spreadsheet." Classes="pageSubtitle" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Border Grid.Column="1" Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="1" CornerRadius="5" Padding="10,6" VerticalAlignment="Top">
+                    <Border Grid.Column="1" Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5" Padding="10,6" VerticalAlignment="Top">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Ellipse Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
-                            <TextBlock Text="Design preview" FontSize="11.5" Foreground="{StaticResource WarningBrush}"/>
+                            <Ellipse x:Name="DbIndicator" Width="6" Height="6" Fill="{StaticResource WarningBrush}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="DbStatus" Text="Not connected" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
                         </StackPanel>
                     </Border>
                 </Grid>
                 <Border Background="{StaticResource BgElevatedBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                         <PathIcon Data="{StaticResource SpreadsheetIcon}" Width="16" Height="16" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
-                        <TextBlock Grid.Column="1" Text="Example records only. Review the workflow here; database access and file creation are not enabled." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Grid.Column="1" Text="Exports are read-only. Review the filtered snapshot and selected columns before choosing a local file." FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    </Grid>
+                </Border>
+                <Border x:Name="StatusBanner" IsVisible="False" BorderThickness="1" CornerRadius="6" Padding="12,9">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="12.5" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Classes="ghost" Content="Dismiss" Click="OnDismissStatusClick"/>
                     </Grid>
                 </Border>
                 <Grid x:Name="WorkspaceGrid" ColumnDefinitions="330,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
@@ -104,7 +110,7 @@
                                         <Button Grid.Column="1" x:Name="SortDirectionButton" Classes="secondary" Content="ASC" Click="OnSortDirectionClick" ToolTip.Tip="Toggle ascending / descending" AutomationProperties.Name="Sort direction"/>
                                     </Grid>
                                 </StackPanel>
-                                <TextBlock Text="Filters affect the preview; an empty search includes all example records." Classes="caption" TextWrapping="Wrap"/>
+                                <TextBlock Text="Filters affect the export; an empty search includes all loaded records." Classes="caption" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -114,11 +120,14 @@
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <StackPanel Spacing="3">
                                         <TextBlock Text="Live preview" Classes="sectionTitle"/>
-                                        <TextBlock x:Name="PreviewNote" Text="Sample preview — not live data" Classes="caption" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="PreviewNote" Text="Live database snapshot — refresh to reload" Classes="caption" TextWrapping="Wrap"/>
                                     </StackPanel>
-                                    <Border Grid.Column="1" Background="{StaticResource BgElevatedBrush}" CornerRadius="5" Padding="8,5" VerticalAlignment="Center">
-                                        <TextBlock x:Name="PreviewCount" Text="0 rows" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                    </Border>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5" Padding="8,5" VerticalAlignment="Center">
+                                            <TextBlock x:Name="PreviewCount" Text="0 rows" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        </Border>
+                                        <Button x:Name="RefreshButton" Classes="secondary" Content="Refresh" Click="OnRefreshClick" Padding="10,5"/>
+                                    </StackPanel>
                                 </Grid>
                                 <Border Classes="divider"/>
                                 <Border Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
@@ -154,8 +163,8 @@
                         </Border>
                         <Border Classes="cardSubtle">
                             <StackPanel Spacing="4">
-                                <TextBlock Text="Planned export safeguards" Classes="sectionTitle"/>
-                                <TextBlock Text="Read-only database access • formula-injection protection • save dialog with overwrite confirmation • cancellation and clear error feedback" Classes="pageSubtitle" TextWrapping="Wrap"/>
+                                <TextBlock Text="Export safeguards" Classes="sectionTitle"/>
+                                <TextBlock Text="Read-only database queries, safe CSV text, typed Excel cells, overwrite confirmation and atomic file creation." Classes="pageSubtitle" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -169,7 +178,10 @@
                     <TextBlock x:Name="FooterFile" Text="Export preview" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="FooterSummary" Classes="caption" TextWrapping="Wrap"/>
                 </StackPanel>
-                <Button Grid.Column="1" Classes="primary" IsEnabled="False" Content="Export file" MinWidth="130" ToolTip.Tip="File creation will be enabled after design approval"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="CancelButton" Classes="secondary" Content="Cancel" IsVisible="False" Click="OnCancelClick"/>
+                    <Button x:Name="ExportButton" Classes="primary" IsEnabled="False" Content="Export file" MinWidth="130" Click="OnExportClick"/>
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

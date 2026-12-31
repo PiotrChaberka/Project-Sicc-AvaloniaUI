@@ -24,9 +24,16 @@ SICC follows semantic versioning: increment the patch for fixes, the minor versi
 
 After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted.
 
+## Spreadsheet export
+
+- Open Spreadsheet export from Home or the sidebar. Select Clients, Contractors, Contracts, Contracts History, Contract Activity Log or Products.
+- Pick CSV or Excel (.xlsx), filter/sort the live read-only snapshot, choose columns, and review the first eight matching rows. The export includes all matching rows, not just the preview.
+- Private identifiers, contact/billing details, client financial values and free-text product comments require individual opt-in. The exported file is not encrypted; protect its destination and recipients.
+- Excel is recommended for typed dates, monetary values and identifiers with leading zeroes. CSV uses UTF-8 BOM and comma or semicolon (decimal comma) separators; spreadsheet applications may auto-format CSV values. Formula-like CSV text is prefixed with an apostrophe to prevent execution.
+- Choose Export file to open the local save dialog. Cancellation or write failures do not publish partial files; Refresh reloads the snapshot.
+
 ## Planned Features
 
-- Spreadsheet export UI is available as a design preview (fictional records only): dataset, CSV/XLSX format, filters, selected columns and sensitivity warning. Database integration and actual file generation are pending design approval.
 - Generate downloadable invoices (*faktura*) populated from database records.
 
 ## UI & Navigation Structure
@@ -40,3 +47,14 @@ After backing up an existing database, run `dotnet ef database update` from the 
   // or with a custom label:
   new ListItemTemplate(typeof(MyPageViewModel), "My Page", "IconKey")
   ```
+
+
+## Spreadsheet exporter regression checks
+
+Run the file-format checks without a database:
+
+```powershell
+dotnet run --project tests/SpreadsheetExport.Checks/SpreadsheetExport.Checks.csproj -c Release
+```
+
+For PostgreSQL and UI checks, prepare a uniquely named disposable empty database starting with `sicc_export_check_` and create the matching five-table schema using a schema-only dump. Set the `SICC_EXPORT_TEST_CONNECTION` environment variable to that disposable database's connection string locally (never commit it), then run the same command. The checks refuse a non-qualifying or nonempty database and insert only synthetic fixtures. Drop the disposable database afterwards. Never run these checks against the application database. The test runner verifies file contents, privacy projections, domain status mapping and UI interaction; the native file picker itself is an interactive operating-system dialog.

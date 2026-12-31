@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Xml.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Project_SICC;
+using Project_SICC.Data;
+using Project_SICC.ViewModels;
+using Project_SICC.Views;
+using static Project_SICC.ViewModels.SpreadsheetExportViewModel;
+
+internal sealed class ReviewApp : Application
+{
+    public override void Initialize()
+    {
+        RequestedThemeVariant=ThemeVariant.Dark;
+        Styles.Add(new FluentTheme());
+        Styles.Add(new StyleInclude(new Uri("avares://Project SICC/")){Source=new Uri("avares://Project SICC/Assets/Icons.axaml")});
+        Styles.Add(new StyleInclude(new Uri("avares://Project SICC/")){Source=new Uri("avares://Project SICC/Assets/Styles.axaml")});
+        DataTemplates.Add(new ViewLocator());
+    }
+}
+
+internal static class Program
+{
+    private static int _passed;
+    private static void Check(bool success,string label)
+    {
+        if(!success)throw new InvalidOperationException("FAIL: "+label);
+        Console.WriteLine("PASS: "+label);_passed++;
+    }
+
+    [STAThread] public static void Main(string[] args)
+    {
+        var dir=Path.Combine(Path.GetTempPath(),"sicc-export-check-files-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            VerifyWriters(dir).GetAwaiter().GetResult();
+            var connection=Environment.GetEnvironmentVariable("SICC_EXPORT_TEST_CONNECTION");
+            if(!string.IsNullOrWhiteSpace(connection))
+            {
+                var cs=new NpgsqlConnectionStringBuilder(connection);
+                if(!cs.Database!.StartsWith("sicc_export_check_",StringComparison.Ordinal) || cs.Database.Length<28)
+                    throw new InvalidOperationException("Integration tests require a uniquely named disposable sicc_export_check_ database.");
+                var options=new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(cs.ConnectionString).Options;
+                var service=new SpreadsheetExportService(()=>new AppDbContext(options));
+                VerifyDatabase(options,service).GetAwaiter().GetResult();
+                VerifyUi(service);
+            }
+            else Console.WriteLine("SKIP: PostgreSQL and UI checks (SICC_EXPORT_TEST_CONNECTION not provided).");
+            Console.WriteLine($"Passed {_passed} checks.");
+            // Optional reviewer directory contains exclusively synthetic outputs.
+            if(args.Length==1) foreach(var file in Directory.GetFiles(dir))File.Copy(file,Path.Combine(args[0],Path.GetFileName(file)),false);
+        }
+        finally { Directory.Delete(dir,true); }
+    }
+
+    private static async Task VerifyWriters(string dir)
+    {
+        var dataset=Datasets[0];
+        var rows=new[]{new Row(new object?[]{101,"=1+1","Łódź, \"tekst\"\nnowa linia","Sole trader",1250.50m,237.60m,"00123456789","=1+2"})};
+        var columns=new[]{0,1,2,4,6,7};
+        string csv=Path.Combine(dir,"clients.csv"), xlsx=Path.Combine(dir,"clients.xlsx");
+        await SpreadsheetFileWriter.WriteAsync(csv,dataset,columns,rows,true,';',false,CancellationToken.None);
+        string text=File.ReadAllText(csv);
+        Check(File.ReadAllBytes(csv).Take(3).SequenceEqual(new byte[]{239,187,191}),"CSV UTF-8 BOM");
+        Check(text.Contains("ID;Name;Surname;Revenue;PESEL;Address"),"CSV selected columns only");
+        Check(text.Contains("'=1+1")&&text.Contains("'=1+2"),"CSV formula neutralisation");
+        Check(text.Contains("\"Łódź, \"\"tekst\"\"\nnowa linia\""),"CSV Unicode, quotes and multiline text");
+        Check(text.Contains("1250,50")&&text.Contains("00123456789"),"CSV semicolon decimal format and identifier preserved in raw file");
+        await SpreadsheetFileWriter.WriteAsync(xlsx,dataset,columns,rows,false,';',false,CancellationToken.None);
+        using(var zip=ZipFile.OpenRead(xlsx))
+        {
+            XNamespace ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            using var stream=zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+            var sheet=XDocument.Load(stream);
+            Check(sheet.Descendants(ns+"f").Count()==0,"XLSX stores formula-like strings without formulas");
+            var cells=sheet.Descendants(ns+"c").ToDictionary(c=>c.Attribute("r")!.Value);
+            Check(cells["D2"].Element(ns+"v")!.Value=="1250.50" && cells["D2"].Attribute("s")!.Value=="3","XLSX monetary value typed as number");
+            Check(cells["E2"].Attribute("t")!.Value=="inlineStr" && cells["E2"].Descendants(ns+"t").Single().Value=="00123456789","XLSX identifiers retain leading zeroes");
+            Check(sheet.Descendants(ns+"autoFilter").Single().Attribute("ref")!.Value=="A1:F2","XLSX header filter enabled");
+        }
+        var contract=Datasets[2];
+        var contractRows=new[]{new Row(new object?[]{1,"QA-1","Demo Supplier",new DateTime(2026,1,1),new DateTime(2027,1,1),123.45m,"Active",1})};
+        await SpreadsheetFileWriter.WriteAsync(Path.Combine(dir,"contracts.xlsx"),contract,new[]{1,3,4,5},contractRows,false,';',false,CancellationToken.None);
+        using(var zip=ZipFile.OpenRead(Path.Combine(dir,"contracts.xlsx")))
+        using(var stream=zip.GetEntry("xl/worksheets/sheet1.xml")!.Open())
+        {
+            XNamespace ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            var cell=XDocument.Load(stream).Descendants(ns+"c").Single(c=>c.Attribute("r")!.Value=="B2");
+            Check(cell.Attribute("s")!.Value=="1"&&double.Parse(cell.Element(ns+"v")!.Value,CultureInfo.InvariantCulture)==new DateTime(2026,1,1).ToOADate(),"XLSX date is typed");
+        }
+        byte[] before=File.ReadAllBytes(csv);
+        try{await SpreadsheetFileWriter.WriteAsync(csv,dataset,columns,rows,true,',',false,CancellationToken.None);Check(false,"Overwrite refused");}
+        catch(IOException){Check(File.ReadAllBytes(csv).SequenceEqual(before),"Overwrite without consent preserves existing file");}
+        await SpreadsheetFileWriter.WriteAsync(csv,dataset,columns,rows,true,',',true,CancellationToken.None);
+        Check(File.ReadAllText(csv).Contains("1250.50"),"Explicit overwrite and comma decimal format");
+        using var cts=new CancellationTokenSource();cts.Cancel();
+        try{await SpreadsheetFileWriter.WriteAsync(Path.Combine(dir,"cancelled.csv"),dataset,columns,rows,true,';',false,cts.Token);Check(false,"Cancellation");}
+        catch(OperationCanceledException){Check(!File.Exists(Path.Combine(dir,"cancelled.csv")),"Cancellation leaves no destination file");}
+        var malformed=new[]{new Row(new object?[]{1,new string('X',32768),"Demo","",null,null,null,null})};
+        try{await SpreadsheetFileWriter.WriteAsync(xlsx,dataset,new[]{1},malformed,false,';',true,CancellationToken.None);Check(false,"Invalid Excel row");}
+        catch(InvalidDataException){Check(File.Exists(xlsx)&&!Directory.GetFiles(dir,"*.tmp").Any(),"Failed write preserves existing workbook and removes temporary file");}
+    }
+
+    private static async Task VerifyDatabase(DbContextOptions<AppDbContext> options,SpreadsheetExportService service)
+    {
+        await using(var db=new AppDbContext(options))
+        {
+            if(await db.Clients.AnyAsync()||await db.Contractors.AnyAsync()||await db.Contracts.AnyAsync()||await db.Products.AnyAsync()||await db.ContractAuditEntries.AnyAsync())
+                throw new InvalidOperationException("Disposable database must be empty.");
+            db.Clients.Add(new Client{Name="Test",Surname="Łódź",CompanyType="Demo",Revenue=100.50m,Tax=19.10m,PESEL="00123456789",Address="Synthetic only"});
+            var supplier=new Contractor{Name="Contact",Company="Demo Supplier",Email="example@example.invalid",PhoneNumber="SAMPLE",TaxIdentifier="SAMPLE",BillingAddress="Synthetic",City="Kraków",Country="Poland",PostalCode="00123"};
+            db.Contractors.Add(supplier);
+            db.Products.Add(new Product{Company="Demo Supplier",ProductName="Demo product",SuggestedPrice=12.34m,Comment="=1+1"});
+            await db.SaveChangesAsync();
+            var date=DateTime.UtcNow.Date;
+            var active=new Contract{ContractorID=supplier.ID,ContractNumber="QA-A",StartDate=date.AddDays(-1),EndDate=date.AddDays(10),IsActive=true,Value=50m};
+            db.Contracts.AddRange(active,new Contract{ContractorID=supplier.ID,ContractNumber="QA-U",StartDate=date.AddDays(1),EndDate=date.AddDays(12),IsActive=true,Value=100m},
+                new Contract{ContractorID=supplier.ID,ContractNumber="QA-X",StartDate=date.AddDays(-10),EndDate=date.AddDays(-1),IsActive=true,Value=12m},
+                new Contract{ContractorID=supplier.ID,ContractNumber="QA-R",StartDate=date.AddDays(-2),EndDate=date.AddDays(4),IsActive=false,Value=15m});
+            await db.SaveChangesAsync();
+            db.ContractAuditEntries.Add(new ContractAuditEntry{ContractID=active.ID,ContractorID=supplier.ID,ContractNumber=active.ContractNumber,EventType="Created",ChangedFields="Synthetic",OccurredAt=DateTime.UtcNow});
+            await db.SaveChangesAsync();
+        }
+        var none=new HashSet<int>();
+        var clients=await service.LoadAsync(Datasets[0],none,CancellationToken.None);
+        Check(clients.Length==1 && clients[0].Values.Skip(4).All(x=>x is null),"Clients exclude private columns by default");
+        var opted=await service.LoadAsync(Datasets[0],new HashSet<int>{6},CancellationToken.None);
+        Check((string?)opted[0].Values[6]=="00123456789"&&opted[0].Values[4] is null&&opted[0].Values[7] is null,"Client privacy opt-in projects only selected field");
+        var suppliers=await service.LoadAsync(Datasets[1],none,CancellationToken.None);
+        Check(suppliers.Length==1&&suppliers[0].Values.Skip(5).All(x=>x is null),"Contractor defaults exclude billing/contact details");
+        var contracts=await service.LoadAsync(Datasets[2],none,CancellationToken.None);
+        Check(contracts.Length==4&&contracts.Select(x=>x.Status).Distinct().Count()==4,"Live contract statuses match existing domain rules");
+        var history=await service.LoadAsync(Datasets[3],none,CancellationToken.None);
+        Check(history.Length==2&&history.All(x=>x.Status is "Expired" or "Archived"),"Contracts history contains only archived/expired");
+        Check((await service.LoadAsync(Datasets[4],none,CancellationToken.None)).Length==1,"Contract audit dataset");
+        var products=await service.LoadAsync(Datasets[5],none,CancellationToken.None);
+        Check(products.Length==1&&(decimal?)products[0].Values[3]==12.34m&&products[0].Values[4] is null,"Product typed price and private comment omitted");
+        await using var verify=new AppDbContext(options);
+        Check(await verify.Clients.CountAsync()==1&&await verify.Contracts.CountAsync()==4&&await verify.Products.CountAsync()==1,"Export projections did not mutate fixture tables");
+    }
+
+    private static void VerifyUi(SpreadsheetExportService service)
+    {
+        AppBuilder.Configure<ReviewApp>().UsePlatformDetect().SetupWithoutStarting();
+        var nav=new MainWindowViewModel();nav.NavigateToSpreadsheetExport();
+        Check(nav.CurrentPage is SpreadsheetExportViewModel&&nav.SelectedListItem?.Label=="Spreadsheet export","Home navigation selects exporter sidebar item");
+        Check(AppVersion.Display.StartsWith("v1.3.0"),"Version display derives from the project assembly");
+        var v=new SpreadsheetExportView(service);
+        T C<T>(string name) where T:Control=>v.FindControl<T>(name)!;
+        var window=new Window{Width=1000,Height=760,Content=v,ShowActivated=false,ShowInTaskbar=false,Position=new PixelPoint(-10000,-10000),SystemDecorations=SystemDecorations.None};
+        void Pump(){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+        void Wait(Func<bool> done,string name){var sw=Stopwatch.StartNew();while(!done()&&sw.Elapsed<TimeSpan.FromSeconds(15))Pump();Check(done(),name);}
+        window.Show();window.UpdateLayout();
+        try
+        {
+            Wait(()=>C<TextBlock>("PreviewCount").Text=="1 of 1 rows","Live Clients preview loads from isolated PostgreSQL");
+            Check(C<Button>("ExportButton").IsEnabled,"A valid live preview enables export");
+            C<TextBox>("SearchInput").Text="absent";Wait(()=>C<TextBlock>("PreviewCount").Text=="0 of 1 rows","Search applies to live records");
+            Check(!C<Button>("ExportButton").IsEnabled,"Empty filter prevents export");
+            C<TextBox>("SearchInput").Text="";Wait(()=>C<Button>("ExportButton").IsEnabled,"Clear search restores export");
+            var privateColumn=(CheckBox)C<WrapPanel>("ColumnPanel").Children[6];
+            Check(!privateColumn.IsEnabled,"Private client identifier disabled by default");
+            C<CheckBox>("SensitiveInput").IsChecked=true;privateColumn.IsChecked=true;
+            Wait(()=>C<Button>("ExportButton").IsEnabled&&C<Border>("PrivacyWarning").IsVisible,"Private selection reloads and warns");
+            C<CheckBox>("SensitiveInput").IsChecked=false;
+            Wait(()=>C<Button>("ExportButton").IsEnabled&&!C<Border>("PrivacyWarning").IsVisible,"Revoking private selection reloads safely");
+            C<ComboBox>("DatasetInput").SelectedIndex=2;
+            Wait(()=>C<TextBlock>("PreviewCount").Text=="4 of 4 rows","Contract dataset switches to four fixture records");
+            C<ComboBox>("StatusInput").SelectedIndex=2;
+            Wait(()=>C<TextBlock>("PreviewCount").Text=="1 of 4 rows","Status filter matches one upcoming contract");
+            C<DatePicker>("FromInput").SelectedDate=DateTimeOffset.Now.AddDays(10);C<DatePicker>("ToInput").SelectedDate=DateTimeOffset.Now;
+            Check(C<TextBlock>("DateError").IsVisible&&!C<Button>("ExportButton").IsEnabled,"Invalid date range blocks export");
+            C<ComboBox>("DatasetInput").SelectedIndex=5;
+            Wait(()=>C<TextBlock>("PreviewCount").Text=="1 of 1 rows","Products dataset updates filters and preview");
+            C<ComboBox>("FormatInput").SelectedIndex=1;
+            Check(C<StackPanel>("CsvPanel").IsVisible&&C<TextBlock>("ExtensionText").Text==".csv","CSV controls activate");
+            C<TextBox>("FileNameInput").Text="bad:name";Wait(()=>C<TextBlock>("FileNameError").IsVisible,"Unsafe file name blocked");
+        }
+        finally{window.Close();}
+    }
+}

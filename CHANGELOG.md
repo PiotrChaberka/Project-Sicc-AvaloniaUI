@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 - 2026-12-31 - Working spreadsheet exporter
+
+- Connected all six export datasets to PostgreSQL using explicit read-only projections, with search, typed sorting, status and date filters, a live snapshot, refresh and record counts.
+- Added real CSV (UTF-8 BOM, semicolon/comma options) and Excel (.xlsx) export with typed monetary/date cells, text identifiers, frozen headers and filters.
+- Exclude private columns unless individually selected; re-query only opted-in sensitive fields and protect CSV text from formula injection.
+- Added the native save dialog, overwrite confirmation, cancellation, validated file names, atomic writes and clear loading/error/empty states.
+- Updated Home and sidebar version to v1.3.0 from the project version; added repeatable synthetic file, isolated PostgreSQL and UI regression checks.
+
 ## 1.2.0 - 2026-12-31 - Spreadsheet export design preview
 
 - Added a navigable, responsive export prototype with fictional datasets, format and column selection, filters, live sample preview, and privacy opt-in. Actual database reads and file creation remain disabled in this version.
