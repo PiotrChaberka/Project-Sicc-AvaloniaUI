@@ -99,31 +99,6 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-
-                        <Border Classes="divider" Margin="6,16,6,12" IsVisible="{Binding IsPaneOpen}"/>
-
-                        <TextBlock Text="PLANNED"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   LetterSpacing="0.8"
-                                   Foreground="{StaticResource TextMutedBrush}"
-                                   Margin="10,0,0,6"
-                                   IsVisible="{Binding IsPaneOpen}"/>
-
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="12"
-                                    Margin="10,7"
-                                    Opacity="0.6"
-                                    ToolTip.Tip="Planned: generate downloadable faktura invoices">
-                            <PathIcon Data="{StaticResource InvoicingRegular}"
-                                      Width="16" Height="16"
-                                      Foreground="{StaticResource TextMutedBrush}"/>
-                            <TextBlock Text="Faktura generator"
-                                       FontSize="13"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       VerticalAlignment="Center"
-                                       IsVisible="{Binding IsPaneOpen}"/>
-                        </StackPanel>
                     </StackPanel>
 
                     <!-- Footer -->

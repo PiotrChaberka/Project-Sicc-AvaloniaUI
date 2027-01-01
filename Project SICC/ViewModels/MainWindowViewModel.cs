@@ -113,7 +113,8 @@ public partial class MainWindowViewModel : ViewModelBase
                 viewModelType == typeof(ContractorDetailsViewModel) ||
                 viewModelType == typeof(ContractsViewModel) ||
                 viewModelType == typeof(ContractsHistoryViewModel) ||
-                viewModelType == typeof(ProductsViewModel)))
+                viewModelType == typeof(ProductsViewModel) ||
+                viewModelType == typeof(InvoicesViewModel)))
             {
                 match = Items.FirstOrDefault(i => i.ModelType == typeof(ContractorsPageViewModel));
             }

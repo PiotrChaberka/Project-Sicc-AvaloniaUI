@@ -17,6 +17,8 @@ namespace Project_SICC.Data
         public DbSet<SimplifiedPayment> SimplifiedPayments { get; set; }
         public DbSet<SimplifiedSaleAudit> SimplifiedSaleAuditEntries { get; set; }
         public DbSet<QuarterlyRevenueLimit> QuarterlyRevenueLimits { get; set; }
+        public DbSet<Invoice> Invoices { get; set; }
+        public DbSet<InvoiceLine> InvoiceLines { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -47,6 +49,7 @@ namespace Project_SICC.Data
                 .OnDelete(DeleteBehavior.Restrict);
 
             SimplifiedLedgerModel.Configure(modelBuilder);
+            InvoiceModel.Configure(modelBuilder);
         }
     }
 }

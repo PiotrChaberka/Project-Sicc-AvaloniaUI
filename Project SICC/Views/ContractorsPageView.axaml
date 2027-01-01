@@ -16,7 +16,7 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <StackPanel Spacing="4">
                     <TextBlock Text="Contractors" Classes="pageTitle"/>
-                    <TextBlock Text="Profiles, contracts, history, and product pricing."
+                    <TextBlock Text="Profiles, contracts, history, product pricing and invoices."
                                Classes="pageSubtitle"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -26,7 +26,7 @@
             </Grid>
 
             <!-- 2x2 Card Grid -->
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="16">
 
                 <!-- Contractor Details -->
                 <Button Classes="navCard"
@@ -177,6 +177,21 @@
                             <TextBlock Text="Open" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
                             <PathIcon Data="{StaticResource ArrowRightIcon}" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"/>
                         </StackPanel>
+                    </Grid>
+                </Button>
+
+                <!-- Invoices -->
+                <Button Classes="navCard" Grid.Row="2" Grid.ColumnSpan="2" MinHeight="150" Click="OnInvoicesClick">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Border Classes="iconBox"><PathIcon Data="{StaticResource InvoicingRegular}" Width="18" Height="18" Foreground="{StaticResource TextPrimaryBrush}"/></Border>
+                            <TextBlock Grid.Column="2" Text="Invoice drafts and records" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <StackPanel Grid.Row="1" Spacing="4">
+                            <TextBlock Text="Invoices" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Text="Select issuer, active contract, buyer and multiple products. Prepare PDF drafts and record already-issued invoices." FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6"><TextBlock Text="Open" FontSize="12.5" FontWeight="Medium"/><PathIcon Data="{StaticResource ArrowRightIcon}" Width="13" Height="13" Foreground="{StaticResource TextMutedBrush}"/></StackPanel>
                     </Grid>
                 </Button>
 

@@ -8,7 +8,7 @@ namespace Project_SICC.Data;
 
 public static class ContractorModuleStatus
 {
-    public const int Total = 4;
+    public const int Total = 5;
     public static async Task<int> CountConnectedAsync()
     {
         // Each read validates the mapped schema without loading real contact data.
@@ -23,7 +23,8 @@ public static class ContractorModuleStatus
                 await db.Contracts.Where(x => x.ID < 0).AsNoTracking().ToListAsync(ct);
                 await db.ContractAuditEntries.Where(x => x.ID < 0).AsNoTracking().ToListAsync(ct);
             }),
-            Probe(async (db, ct) => { await db.Products.Where(x => x.ID < 0).AsNoTracking().ToListAsync(ct); })
+            Probe(async (db, ct) => { await db.Products.Where(x => x.ID < 0).AsNoTracking().ToListAsync(ct); }),
+            Probe(async (db, ct) => { await db.Invoices.Where(x => x.ID < 0).AsNoTracking().ToListAsync(ct); await db.InvoiceLines.Where(x => x.ID < 0).AsNoTracking().ToListAsync(ct); })
         );
         return results.Count(connected => connected);
     }

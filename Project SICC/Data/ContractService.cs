@@ -113,6 +113,8 @@ public sealed class ContractService
         using var db = new AppDbContext();
         var item = await db.Contracts.FindAsync(id)
             ?? throw new CatalogValidationException("Contract no longer exists. Refresh the list.");
+        if (await db.Invoices.AnyAsync(x => x.ContractId == id))
+            throw new CatalogValidationException("This contract is referenced by invoices and cannot be deleted.");
         db.ContractAuditEntries.Add(Audit(item, "Deleted", "Contract deleted"));
         db.Contracts.Remove(item);
         await db.SaveChangesAsync();

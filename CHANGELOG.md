@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0 - 2027-01-01 - Contractor invoices
+
+- Added Contractors → Invoices with an issuer, contract belonging to the issuer and active on the sale date, buyer Client, and one or more catalogue product lines.
+- Store separate sale/issue/due dates, immutable seller/buyer/product snapshots, draft and externally-recorded states, decimal line and invoice totals and explicit VAT choices. Income-tax estimates are not VAT.
+- Added local Polish-language PDF previews/record copies using QuestPDF Community; local PDFs do not constitute KSeF issuance. Record already-issued invoices only after explicit confirmation and applicable external channel/reference.
+- Enforced unique recorded numbers, KSeF references and legacy links; protected referenced issuers, buyers, contracts and products from deletion. Existing manual sales remain intact for explicit reconciliation.
+- Verified additive invoice header/line migration after local backup: existing data counts unchanged. 211 synthetic regression, database, PDF and Avalonia UI checks passed.
+
 ## 1.8.0 - 2027-01-01 - Shared client contact and company details
 
 - Remade the person/company toggle so business clients retain optional contact names, email, phone and the standard address alongside company name, applicable NIP and separate billing address.

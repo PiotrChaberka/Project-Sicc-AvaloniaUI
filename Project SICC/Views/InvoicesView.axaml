@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:data="using:Project_SICC.Data"
+             x:Class="Project_SICC.Views.InvoicesView" Loaded="OnLoaded" Unloaded="OnUnloaded">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel MaxWidth="1200" Margin="28,22,28,30" Spacing="16">
+        <Button Classes="ghost" Content="← Contractors" Click="OnBackClick" HorizontalAlignment="Left"/>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Invoices" Classes="pageTitle"/>
+            <TextBlock Text="Prepare multi-product invoices, then record documents issued through the applicable channel." Classes="pageSubtitle" TextWrapping="Wrap"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse x:Name="DbIndicator" Fill="{StaticResource WarningBrush}" Width="6" Height="6" VerticalAlignment="Center"/>
+            <TextBlock x:Name="DbStatus" Text="Not loaded" Classes="caption"/>
+          </StackPanel>
+        </Grid>
+        <Border Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9">
+          <TextBlock Text="Local preparation only. SICC is not connected to KSeF and does not issue official e-invoices. Drafts never count toward quarterly revenue. Record an invoice after it has actually been issued through the applicable channel." Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" FontSize="12.5"/>
+        </Border>
+        <Border x:Name="StatusBanner" IsVisible="False" BorderThickness="1" CornerRadius="6" Padding="12,9">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13"/>
+            <Button Grid.Column="1" Classes="ghost" Content="Dismiss" Click="OnDismissClick"/>
+          </Grid>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <StackPanel Spacing="3"><TextBlock Text="Invoice register" Classes="sectionTitle"/><TextBlock x:Name="RegisterCount" Classes="caption"/></StackPanel>
+              <Button Grid.Column="1" x:Name="RefreshButton" Classes="secondary" Content="Refresh" Click="OnRefreshClick"/>
+              <Button Grid.Column="2" x:Name="NewButton" Classes="primary" Content="+ New draft" Click="OnNewClick"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox x:Name="SearchInput" Classes="input" Watermark="Search invoice, issuer, buyer, contract or product" TextChanged="OnFilterChanged"/>
+              <ComboBox Grid.Column="1" x:Name="StatusFilter" Classes="input" SelectedIndex="0" SelectionChanged="OnStatusFilterChanged">
+                <ComboBoxItem Content="All statuses"/><ComboBoxItem Content="Draft"/><ComboBoxItem Content="Recorded"/><ComboBoxItem Content="Voided"/>
+              </ComboBox>
+            </Grid>
+            <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5" Padding="10,8">
+              <Grid ColumnDefinitions="1.15*,1*,1.2*,1.2*,0.9*,0.8*" ColumnSpacing="8">
+                <TextBlock Text="Invoice" Classes="tableHeader"/><TextBlock Grid.Column="1" Text="Sale date" Classes="tableHeader"/><TextBlock Grid.Column="2" Text="Issuer" Classes="tableHeader"/><TextBlock Grid.Column="3" Text="Buyer" Classes="tableHeader"/><TextBlock Grid.Column="4" Text="Total PLN" Classes="tableHeader"/><TextBlock Grid.Column="5" Text="Status" Classes="tableHeader"/>
+              </Grid>
+            </Border>
+            <ListBox x:Name="InvoiceList" MaxHeight="270" SelectionChanged="OnInvoiceSelected" Background="{StaticResource BgInputBrush}">
+              <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListBox.Styles>
+              <ListBox.ItemTemplate><DataTemplate x:DataType="data:InvoiceRow">
+                <Grid ColumnDefinitions="1.15*,1*,1.2*,1.2*,0.9*,0.8*" ColumnSpacing="8" Margin="5">
+                  <TextBlock Text="{Binding NumberText}" TextWrapping="Wrap" FontSize="12.5"/><TextBlock Grid.Column="1" Text="{Binding SaleDateText}" FontSize="12" TextWrapping="Wrap"/>
+                  <TextBlock Grid.Column="2" Text="{Binding SellerName}" TextWrapping="Wrap"/><TextBlock Grid.Column="3" Text="{Binding BuyerName}" TextWrapping="Wrap"/>
+                  <TextBlock Grid.Column="4" Text="{Binding TotalText}" FontSize="12" TextWrapping="Wrap"/><TextBlock Grid.Column="5" Text="{Binding Status}" FontSize="12" TextWrapping="Wrap"/>
+                </Grid>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <Border x:Name="EmptyPanel" Background="{StaticResource BgInputBrush}" CornerRadius="5" Padding="18" IsVisible="False"><TextBlock x:Name="EmptyMessage" Text="No invoices found." Classes="caption" HorizontalAlignment="Center"/></Border>
+          </StackPanel>
+        </Border>
+        <Border x:Name="EditorCard" Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="3"><TextBlock x:Name="EditorTitle" Text="New invoice draft" Classes="sectionTitle"/><TextBlock x:Name="EditorHint" Text="Choose issuer, active contract, and buyer." Classes="caption" TextWrapping="Wrap"/></StackPanel>
+              <Button Grid.Column="1" Classes="ghost" Content="Clear form" Click="OnNewClick"/>
+            </Grid>
+            <StackPanel x:Name="EditorFields" Spacing="12">
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="5"><TextBlock Text="Issuer Contractor *" Classes="fieldLabel"/><ComboBox x:Name="IssuerInput" Classes="input" PlaceholderText="Select own issuer" SelectionChanged="OnIssuerChanged"/></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Buyer Client *" Classes="fieldLabel"/><ComboBox x:Name="BuyerInput" Classes="input" PlaceholderText="Select buyer"/></StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="5"><TextBlock Text="Sale date * (quarter basis)" Classes="fieldLabel"/><DatePicker x:Name="SaleDateInput" HorizontalAlignment="Stretch" SelectedDateChanged="OnSaleDateChanged"/></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Active contract on sale date *" Classes="fieldLabel"/><ComboBox x:Name="ContractInput" Classes="input" PlaceholderText="Select matching contract"/><TextBlock x:Name="ContractHint" Classes="caption" TextWrapping="Wrap"/></StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="5"><TextBlock Text="Invoice issue date *" Classes="fieldLabel"/><DatePicker x:Name="IssueDateInput" HorizontalAlignment="Stretch"/></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Payment due date (optional)" Classes="fieldLabel"/><DatePicker x:Name="DueDateInput" HorizontalAlignment="Stretch"/></StackPanel>
+              </Grid>
+              <StackPanel Spacing="5"><TextBlock Text="Proposed invoice number (optional in draft)" Classes="fieldLabel"/><TextBox x:Name="InvoiceNumberInput" Classes="input" MaxLength="120" Watermark="Enter your numbering reference if known"/></StackPanel>
+              <StackPanel Spacing="5"><TextBlock Text="Notes / tax exemption basis (if applicable)" Classes="fieldLabel"/><TextBox x:Name="NotesInput" Classes="input" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="1000" MinHeight="64" Watermark="Optional invoice notes"/></StackPanel>
+              <Expander x:Name="LegacyExpander" Header="Reconcile a previous manual sale (optional)">
+                <StackPanel Spacing="8" Margin="0,8,0,0">
+                  <TextBlock Text="Only link a legacy entry if this invoice represents the same sale. It must match issuer, buyer, sale date and total. No legacy record will be deleted." Classes="caption" TextWrapping="Wrap"/>
+                  <ComboBox x:Name="LegacyInput" Classes="input" PlaceholderText="No legacy sale"/>
+                  <Button Classes="ghost" Content="Clear legacy link" Click="OnClearLegacyClick" HorizontalAlignment="Left"/>
+                </StackPanel>
+              </Expander>
+              <Border Classes="divider"/>
+              <TextBlock Text="Products and services" Classes="sectionTitle"/>
+              <StackPanel x:Name="LineEditor" Spacing="8">
+                <StackPanel Spacing="5"><TextBlock Text="Catalogue product *" Classes="fieldLabel"/><ComboBox x:Name="ProductInput" Classes="input" PlaceholderText="Select product or service" SelectionChanged="OnProductChanged"/></StackPanel>
+                <TextBox x:Name="LineDescriptionInput" Classes="input" MaxLength="300" Watermark="Description shown on invoice"/>
+                <Grid ColumnDefinitions="0.85*,0.8*,1*,0.9*" ColumnSpacing="8">
+                  <StackPanel Spacing="5"><TextBlock Text="Quantity" Classes="fieldLabel"/><TextBox x:Name="QuantityInput" Classes="input" Text="1"/></StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Unit" Classes="fieldLabel"/><TextBox x:Name="UnitInput" Classes="input" Text="szt." MaxLength="30"/></StackPanel>
+                  <StackPanel Grid.Column="2" Spacing="5"><TextBlock Text="Unit net PLN" Classes="fieldLabel"/><TextBox x:Name="PriceInput" Classes="input" Watermark="350,00"/></StackPanel>
+                  <StackPanel Grid.Column="3" Spacing="5"><TextBlock Text="VAT code" Classes="fieldLabel"/><ComboBox x:Name="VatInput" Classes="input" SelectedIndex="-1"><ComboBoxItem Content="Exempt (zw)"/><ComboBoxItem Content="0%"/><ComboBoxItem Content="5%"/><ComboBoxItem Content="8%"/><ComboBoxItem Content="23%"/></ComboBox></StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <Button x:Name="AddLineButton" Classes="secondary" Content="+ Add product line" Click="OnAddLineClick"/>
+                  <Button Grid.Column="1" x:Name="RemoveLineButton" Classes="danger" Content="Remove line" Click="OnRemoveLineClick" IsEnabled="False"/>
+                  <Button Grid.Column="2" Classes="ghost" Content="Clear line" Click="OnClearLineClick"/>
+                </Grid>
+              </StackPanel>
+            </StackPanel>
+            <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="5" Padding="10,8">
+              <Grid ColumnDefinitions="1.7*,0.75*,0.8*,0.65*,0.9*" ColumnSpacing="8">
+                <TextBlock Text="Product / description" Classes="tableHeader"/><TextBlock Grid.Column="1" Text="Qty" Classes="tableHeader"/><TextBlock Grid.Column="2" Text="Unit price" Classes="tableHeader"/><TextBlock Grid.Column="3" Text="VAT" Classes="tableHeader"/><TextBlock Grid.Column="4" Text="Gross" Classes="tableHeader"/>
+              </Grid>
+            </Border>
+            <ListBox x:Name="LineList" MaxHeight="260" SelectionChanged="OnLineSelected" Background="{StaticResource BgInputBrush}">
+              <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListBox.Styles>
+              <ListBox.ItemTemplate><DataTemplate x:DataType="data:InvoiceLineRow">
+                <Grid ColumnDefinitions="1.7*,0.75*,0.8*,0.65*,0.9*" ColumnSpacing="8" Margin="4">
+                  <TextBlock Text="{Binding Description}" TextWrapping="Wrap"/><TextBlock Grid.Column="1" Text="{Binding QuantityText}"/>
+                  <TextBlock Grid.Column="2" Text="{Binding PriceText}" TextWrapping="Wrap"/><TextBlock Grid.Column="3" Text="{Binding VatCode}"/>
+                  <TextBlock Grid.Column="4" Text="{Binding GrossText}" TextWrapping="Wrap"/>
+                </Grid>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <Border Classes="cardSubtle">
+              <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                <StackPanel Spacing="3"><TextBlock Text="Net" Classes="caption"/><TextBlock x:Name="NetTotal" Text="0,00 zł" FontSize="15" FontWeight="SemiBold"/></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="3"><TextBlock Text="VAT" Classes="caption"/><TextBlock x:Name="VatTotal" Text="0,00 zł" FontSize="15" FontWeight="SemiBold"/></StackPanel>
+                <StackPanel Grid.Column="2" Spacing="3"><TextBlock Text="Total gross" Classes="caption"/><TextBlock x:Name="GrossTotal" Text="0,00 zł" FontSize="17" FontWeight="Bold"/></StackPanel>
+              </Grid>
+            </Border>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <Button x:Name="SaveDraftButton" Classes="primary" Content="Save draft" Click="OnSaveDraftClick"/>
+              <Button Grid.Column="1" x:Name="PdfButton" Classes="secondary" Content="Export PDF" Click="OnExportPdfClick"/>
+              <Button Grid.Column="2" x:Name="RecordButton" Classes="secondary" Content="Record issued invoice" Click="OnShowRecordClick"/>
+            </Grid>
+            <Border x:Name="RecordPanel" IsVisible="False" Background="{StaticResource BgElevatedBrush}" CornerRadius="6" Padding="12">
+              <StackPanel Spacing="9">
+                <TextBlock Text="Record already-issued invoice" Classes="sectionTitle"/>
+                <TextBlock Text="This records an invoice that you have issued outside SICC. This action does not transmit or issue an e-invoice." Classes="caption" TextWrapping="Wrap"/>
+                <TextBox x:Name="ActualNumberInput" Classes="input" Watermark="Actual issued invoice number *" MaxLength="120"/>
+                <ComboBox x:Name="ChannelInput" Classes="input" SelectedIndex="0" SelectionChanged="OnChannelChanged"><ComboBoxItem Content="KSeF"/><ComboBoxItem Content="Other permitted channel"/></ComboBox>
+                <TextBox x:Name="KsefInput" Classes="input" Watermark="KSeF reference * (if issued in KSeF)" MaxLength="120"/>
+                <CheckBox x:Name="ConfirmIssuedInput" Content="I confirm this invoice was issued through the applicable channel."/>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><Button Classes="primary" Content="Record invoice" Click="OnRecordIssuedClick"/><Button Grid.Column="1" Classes="ghost" Content="Cancel" Click="OnCancelRecordClick"/></Grid>
+              </StackPanel>
+            </Border>
+            <Button x:Name="DeleteVoidButton" Classes="danger" Content="Delete draft" Click="OnShowDeleteVoidClick" HorizontalAlignment="Left"/>
+            <Border x:Name="DeleteVoidPanel" IsVisible="False" Background="{StaticResource DangerSoftBrush}" BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+              <StackPanel Spacing="8">
+                <TextBlock x:Name="DeleteVoidText" TextWrapping="Wrap"/>
+                <TextBox x:Name="VoidReasonInput" Classes="input" Watermark="Reason for local exclusion" MaxLength="300" IsVisible="False"/>
+                <CheckBox x:Name="ConfirmVoidInput" Content="I confirm any required legal correction was handled externally." IsVisible="False"/>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8"><Button Classes="secondary" Content="Keep" Click="OnCancelDeleteVoidClick"/><Button Grid.Column="1" Classes="dangerSolid" Content="Confirm" Click="OnDeleteVoidClick"/></Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+</UserControl>

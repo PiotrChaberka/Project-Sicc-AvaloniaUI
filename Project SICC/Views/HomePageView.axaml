@@ -100,7 +100,7 @@
                                            FontSize="16"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource TextPrimaryBrush}"/>
-                                <TextBlock Text="Profiles, active contracts, archive, and supplier product prices."
+                                <TextBlock Text="Profiles, contracts, products and invoice preparation."
                                            FontSize="13"
                                            LineHeight="19"
                                            Foreground="{StaticResource TextSecondaryBrush}"
@@ -188,8 +188,8 @@
 
                         <Border Grid.Column="4" Classes="cardSubtle">
                             <StackPanel Spacing="4">
-                                <TextBlock Text="3. Faktura export" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
-                                <TextBlock Text="Generate a filled downloadable invoice." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="3. Invoice preparation" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock Text="Prepare a multi-product draft and record issuance." FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
                     </Grid>

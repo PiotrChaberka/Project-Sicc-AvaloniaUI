@@ -32,6 +32,13 @@ After backing up an existing database, run `dotnet ef database update` from the 
 - Excel is recommended for typed dates, monetary values and identifiers with leading zeroes. CSV uses UTF-8 BOM and comma or semicolon (decimal comma) separators; spreadsheet applications may auto-format CSV values. Formula-like CSV text is prefixed with an apostrophe to prevent execution.
 - Choose Export file to open the local save dialog. Cancellation or write failures do not publish partial files; Refresh reloads the snapshot.
 
+## Contractor invoices
+
+- Open Contractors → Invoices; choose a designated own issuer, a contract active on the sale date, buyer Client, and one or more Products. Add lines with quantity, unit, net price and explicitly selected VAT code; the client income-tax estimate is not VAT.
+- Save a draft and export a local Polish-language PDF preview. The app does not transmit to KSeF or issue structured invoices. Record documents already issued through the applicable external channel with their actual invoice number and KSeF reference where applicable, then export a local archive copy. See [official KSeF guidance](https://ksef.podatki.gov.pl/krok-po-kroku-jdg-i-msp/).
+- Drafts can be edited/deleted; confirmed records retain historical identity, product and amount snapshots. Local exclusion of an erroneous record requires confirmation and reason and does not cancel a legally issued invoice. A matching legacy sale may be linked explicitly without changing or deleting its source.
+- PDF generation uses QuestPDF 2026.9.2 under its Community licence for eligible users; verify [licensing](https://www.questpdf.com/license/community.html) before distributing commercially outside those terms.
+
 ## Simplified records
 
 - In Contractors → Contractor Details, add or edit your own profile and check **Own invoice issuer (seller)**. Supplier profiles stay unmarked.
@@ -45,7 +52,7 @@ After backing up an existing database, run `dotnet ef database update` from the 
 
 ## Planned Features
 
-- Generate downloadable invoices (*faktura*) populated from database records; link issued eligible sales to one ledger record without duplicates. Verify applicable invoicing/KSeF requirements before enabling issuance.
+- Convert Simplified records to a read-only invoice-derived report and issuer-specific limit configuration; KSeF integration remains separate from local draft preparation and recording.
 - A default-issuer selector can streamline future invoice creation. [Simplified records roadmap](https://trello.com/c/Lf7qYhxF).
 
 ## UI & Navigation Structure

@@ -201,6 +201,220 @@ namespace Project_SICC.Migrations
                     b.ToTable("Contractors", (string)null);
                 });
 
+            modelBuilder.Entity("Project_SICC.Data.Invoice", b =>
+                {
+                    b.Property<int>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ID"));
+
+                    b.Property<string>("BuyerAddress")
+                        .IsRequired()
+                        .HasMaxLength(700)
+                        .HasColumnType("character varying(700)");
+
+                    b.Property<int>("BuyerClientId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BuyerName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("BuyerTaxIdentifier")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("ContractId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ContractNumber")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InvoiceNumber")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("IssueChannel")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateOnly>("IssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("IssuerContractorId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KsefReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int?>("LegacySaleId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("NumberKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateOnly?>("PaymentDueDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("SaleDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SellerAddress")
+                        .IsRequired()
+                        .HasMaxLength(700)
+                        .HasColumnType("character varying(700)");
+
+                    b.Property<string>("SellerName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("SellerTaxIdentifier")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("TotalGross")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("TotalNet")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("TotalVat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("KsefReference")
+                        .IsUnique()
+                        .HasFilter("\"KsefReference\" IS NOT NULL");
+
+                    b.HasIndex("LegacySaleId")
+                        .IsUnique()
+                        .HasFilter("\"LegacySaleId\" IS NOT NULL AND \"Status\" <> 'Voided'");
+
+                    b.HasIndex("BuyerClientId", "SaleDate");
+
+                    b.HasIndex("IssuerContractorId", "NumberKey")
+                        .IsUnique()
+                        .HasFilter("\"NumberKey\" IS NOT NULL");
+
+                    b.HasIndex("IssuerContractorId", "SaleDate");
+
+                    b.ToTable("Invoices", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Invoices_RecordedNumber", "\"Status\" = 'Draft' OR \"NumberKey\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Invoices_Status", "\"Status\" IN ('Draft','Recorded','Voided')");
+
+                            t.HasCheckConstraint("CK_Invoices_Totals", "\"TotalNet\" >= 0 AND \"TotalVat\" >= 0 AND \"TotalGross\" > 0 AND \"TotalGross\" = \"TotalNet\" + \"TotalVat\"");
+                        });
+                });
+
+            modelBuilder.Entity("Project_SICC.Data.InvoiceLine", b =>
+                {
+                    b.Property<int>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ID"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<decimal>("Gross")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("InvoiceId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Net")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("UnitNet")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Vat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("VatCode")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("InvoiceId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("InvoiceLines", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InvoiceLines_Quantity", "\"Quantity\" > 0 AND \"UnitNet\" >= 0");
+
+                            t.HasCheckConstraint("CK_InvoiceLines_Totals", "\"Net\" >= 0 AND \"Vat\" >= 0 AND \"Gross\" = \"Net\" + \"Vat\"");
+
+                            t.HasCheckConstraint("CK_InvoiceLines_VatCode", "\"VatCode\" IN ('zw','0','5','8','23')");
+                        });
+                });
+
             modelBuilder.Entity("Project_SICC.Data.Product", b =>
                 {
                     b.Property<int>("ID")
@@ -444,6 +658,59 @@ namespace Project_SICC.Migrations
                     b.Navigation("Contractor");
                 });
 
+            modelBuilder.Entity("Project_SICC.Data.Invoice", b =>
+                {
+                    b.HasOne("Project_SICC.Data.Client", "Buyer")
+                        .WithMany()
+                        .HasForeignKey("BuyerClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Project_SICC.Data.Contract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Project_SICC.Data.Contractor", "Issuer")
+                        .WithMany()
+                        .HasForeignKey("IssuerContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Project_SICC.Data.SimplifiedSale", "LegacySale")
+                        .WithMany()
+                        .HasForeignKey("LegacySaleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Buyer");
+
+                    b.Navigation("Contract");
+
+                    b.Navigation("Issuer");
+
+                    b.Navigation("LegacySale");
+                });
+
+            modelBuilder.Entity("Project_SICC.Data.InvoiceLine", b =>
+                {
+                    b.HasOne("Project_SICC.Data.Invoice", "Invoice")
+                        .WithMany("Lines")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Project_SICC.Data.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("Project_SICC.Data.SimplifiedPayment", b =>
                 {
                     b.HasOne("Project_SICC.Data.SimplifiedSale", "Sale")
@@ -488,6 +755,11 @@ namespace Project_SICC.Migrations
             modelBuilder.Entity("Project_SICC.Data.Contractor", b =>
                 {
                     b.Navigation("Contracts");
+                });
+
+            modelBuilder.Entity("Project_SICC.Data.Invoice", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Project_SICC.Data.SimplifiedSale", b =>

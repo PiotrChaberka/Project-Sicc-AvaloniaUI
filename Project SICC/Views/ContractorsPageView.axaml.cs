@@ -44,6 +44,11 @@ namespace Project_SICC.Views
             NavigateTo(typeof(ContractsHistoryViewModel));
         }
 
+        private void OnInvoicesClick(object? sender, RoutedEventArgs e)
+        {
+            NavigateTo(typeof(InvoicesViewModel));
+        }
+
         private void OnProductsClick(object? sender, RoutedEventArgs e)
         {
             NavigateTo(typeof(ProductsViewModel));

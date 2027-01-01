@@ -447,6 +447,11 @@ namespace Project_SICC.Views
                         ShowMessage("This client has linked sales records and cannot be deleted.", MessageKind.Warning);
                         return;
                     }
+                    if (await db.Invoices.AnyAsync(x => x.BuyerClientId == client.Id))
+                    {
+                        ShowMessage("This client has linked invoices and cannot be deleted.", MessageKind.Warning);
+                        return;
+                    }
                     db.Clients.Remove(client);
                     await db.SaveChangesAsync();
 

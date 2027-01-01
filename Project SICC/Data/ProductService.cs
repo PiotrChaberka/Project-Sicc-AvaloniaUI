@@ -53,6 +53,8 @@ public sealed class ProductService
         using var db = new AppDbContext();
         var item = await db.Products.FindAsync(id)
             ?? throw new CatalogValidationException("Product no longer exists. Refresh the list.");
+        if (await db.InvoiceLines.AnyAsync(x => x.ProductId == id))
+            throw new CatalogValidationException("This product is referenced by invoice lines and cannot be deleted.");
         db.Products.Remove(item);
         await db.SaveChangesAsync();
     }
