@@ -130,6 +130,9 @@ namespace Project_SICC.Views
                 CompanyName = (adding ? Add_CompanyName : Edit_CompanyName).Text,
                 TaxIdentifier = (adding ? Add_TaxIdentifier : Edit_TaxIdentifier).Text,
                 Address = (adding ? Add_Address : Edit_Address).Text ?? "",
+                BillingAddress = (adding ? Add_BillingAddress : Edit_BillingAddress).Text,
+                Email = (adding ? Add_Email : Edit_Email).Text,
+                PhoneNumber = (adding ? Add_Phone : Edit_Phone).Text,
                 CompanyType = (adding ? Add_CompanyType : Edit_CompanyType).Text ?? "",
                 Revenue = revenue, Tax = tax
             };
@@ -145,7 +148,11 @@ namespace Project_SICC.Views
         private void UpdateIdentityControls(bool adding)
         {
             bool business = (adding ? Add_IsBusiness : Edit_IsBusiness).IsChecked == true;
-            (adding ? (Control)Add_PersonFields : Edit_PersonFields).IsVisible = !business;
+            (adding ? (Control)Add_PersonFields : Edit_PersonFields).IsVisible = true;
+            (adding ? Add_PeselPanel : Edit_PeselPanel).IsVisible = !business;
+            (adding ? Add_NameLabel : Edit_NameLabel).Text = business ? "Contact first name (optional)" : "First Name *";
+            (adding ? Add_SurnameLabel : Edit_SurnameLabel).Text = business ? "Contact last name (optional)" : "Last Name *";
+            (adding ? Add_AddressLabel : Edit_AddressLabel).Text = business ? "Company address *" : "Address *";
             (adding ? (Control)Add_BusinessFields : Edit_BusinessFields).IsVisible = business;
             (adding ? Add_CompanyTypeLabel : Edit_CompanyTypeLabel).Text = business ? "Company Type (optional)" : "Company Type *";
             (adding ? Add_RevenueLabel : Edit_RevenueLabel).Text = business ? "Yearly Revenue (USD, optional)" : "Yearly Revenue (USD) *";
@@ -315,6 +322,11 @@ namespace Project_SICC.Views
             Display_IdentifierLabel.Text = client.IsBusiness ? "NIP / Tax ID" : "PESEL";
             Display_PESEL.Text = client.IsBusiness ? client.TaxIdentifier ?? "Not provided" : client.PESEL;
             Display_Address.Text = client.Address;
+            Display_ContactLabel.IsVisible = Display_ContactName.IsVisible = client.IsBusiness;
+            Display_ContactName.Text = string.IsNullOrWhiteSpace(client.ContactName) ? "Not provided" : client.ContactName;
+            Display_Email.Text = client.Email ?? "Not provided";
+            Display_Phone.Text = client.PhoneNumber ?? "Not provided";
+            Display_BillingAddress.Text = client.BillingAddress ?? "Same as address";
             Display_CompanyType.Text = string.IsNullOrWhiteSpace(client.CompanyType) ? "Not provided" : client.CompanyType;
             Display_Revenue.Text = "$" + client.Revenue.ToString("F2");
             Display_Tax.Text = "$" + client.Tax.ToString("F2");
@@ -338,6 +350,9 @@ namespace Project_SICC.Views
             Edit_CompanyName.Text = client.CompanyName ?? "";
             Edit_TaxIdentifier.Text = client.TaxIdentifier ?? "";
             Edit_Address.Text = client.Address;
+            Edit_BillingAddress.Text = client.BillingAddress ?? "";
+            Edit_Email.Text = client.Email ?? "";
+            Edit_Phone.Text = client.PhoneNumber ?? "";
             Edit_CompanyType.Text = client.CompanyType;
             Edit_TaxMode.SelectedIndex = 1;
             Edit_TaxRate.Text = ClientTaxRules.DefaultRate.ToString(CultureInfo.InvariantCulture);
@@ -378,6 +393,9 @@ namespace Project_SICC.Views
                 client.Surname = input.Surname;
                 client.PESEL = input.PESEL;
                 client.Address = input.Address;
+                client.BillingAddress = input.BillingAddress;
+                client.Email = input.Email;
+                client.PhoneNumber = input.PhoneNumber;
                 client.CompanyType = input.CompanyType;
                 client.Revenue = input.Revenue;
                 client.Tax = input.Tax;
@@ -504,6 +522,7 @@ namespace Project_SICC.Views
             Add_Surname.Text = "";
             Add_PESEL.Text = "";
             Add_Address.Text = "";
+            Add_BillingAddress.Text = Add_Email.Text = Add_Phone.Text = "";
             Add_CompanyType.Text = "";
             Add_Revenue.Text = "";
             Add_TaxMode.SelectedIndex = 0;

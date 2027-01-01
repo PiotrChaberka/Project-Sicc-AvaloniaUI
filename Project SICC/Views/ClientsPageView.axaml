@@ -81,16 +81,16 @@
                         <StackPanel x:Name="Add_PersonFields" Spacing="12">
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                             <StackPanel Grid.Column="0" Spacing="5">
-                                <TextBlock Text="First Name *" Classes="fieldLabel"/>
+                                <TextBlock x:Name="Add_NameLabel" Text="First Name *" Classes="fieldLabel"/>
                                 <TextBox x:Name="Add_Name" Classes="input" Watermark="Jan"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="5">
-                                <TextBlock Text="Last Name *" Classes="fieldLabel"/>
+                                <TextBlock x:Name="Add_SurnameLabel" Text="Last Name *" Classes="fieldLabel"/>
                                 <TextBox x:Name="Add_Surname" Classes="input" Watermark="Kowalski"/>
                             </StackPanel>
                         </Grid>
 
-                        <StackPanel Spacing="5">
+                        <StackPanel x:Name="Add_PeselPanel" Spacing="5">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Text="PESEL *" Classes="fieldLabel"/>
                                 <TextBlock Grid.Column="1" Text="11 digits" Classes="caption"/>
@@ -107,14 +107,28 @@
                                 <TextBlock Text="Tax Identifier / NIP (optional)" Classes="fieldLabel"/>
                                 <TextBox x:Name="Add_TaxIdentifier" Classes="input" Watermark="NIP / VAT ID" MaxLength="60"/>
                             </StackPanel>
-                            <TextBlock Text="No personal name or PESEL is needed for businesses. Optional profile financial estimates use zero when left blank." Classes="caption" TextWrapping="Wrap"/>
+                            <TextBlock Text="Contact names are optional; PESEL is not collected for a business. Optional financial estimates use zero when left blank." Classes="caption" TextWrapping="Wrap"/>
                         </StackPanel>
 
                         <StackPanel Spacing="5">
-                            <TextBlock Text="Address *" Classes="fieldLabel"/>
+                            <TextBlock x:Name="Add_AddressLabel" Text="Address *" Classes="fieldLabel"/>
                             <TextBox x:Name="Add_Address" Classes="input" Watermark="Street, postal code, city"/>
                         </StackPanel>
 
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="Email (optional)" Classes="fieldLabel"/>
+                                <TextBox x:Name="Add_Email" Classes="input" Watermark="contact@example.com" MaxLength="254"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="Phone (optional)" Classes="fieldLabel"/>
+                                <TextBox x:Name="Add_Phone" Classes="input" Watermark="+48 ..." MaxLength="50"/>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Billing address (optional)" Classes="fieldLabel"/>
+                            <TextBox x:Name="Add_BillingAddress" Classes="input" Watermark="Leave blank to use the address above" MaxLength="250"/>
+                        </StackPanel>
                         <StackPanel Spacing="5">
                             <TextBlock x:Name="Add_CompanyTypeLabel" Text="Company Type *" Classes="fieldLabel"/>
                             <TextBox x:Name="Add_CompanyType" Classes="input" Watermark="LLC, JDG, Sp. z o.o."/>
@@ -309,7 +323,7 @@
 
                                 <Border Classes="divider"/>
 
-                                <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
                                     <TextBlock Grid.Row="0" Grid.Column="0" Text="ID" Classes="fieldLabel"/>
                                     <TextBlock Grid.Row="0" Grid.Column="1" x:Name="Display_Id" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}"/>
 
@@ -327,6 +341,14 @@
 
                                     <TextBlock Grid.Row="5" Grid.Column="0" Text="Company type" Classes="fieldLabel"/>
                                     <TextBlock Grid.Row="5" Grid.Column="1" x:Name="Display_CompanyType" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="Display_ContactLabel" Grid.Row="6" Grid.Column="0" Text="Contact name" Classes="fieldLabel"/>
+                                    <TextBlock x:Name="Display_ContactName" Grid.Row="6" Grid.Column="1" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Row="7" Grid.Column="0" Text="Email" Classes="fieldLabel"/>
+                                    <TextBlock x:Name="Display_Email" Grid.Row="7" Grid.Column="1" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Row="8" Grid.Column="0" Text="Phone" Classes="fieldLabel"/>
+                                    <TextBlock x:Name="Display_Phone" Grid.Row="8" Grid.Column="1" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Row="9" Grid.Column="0" Text="Billing address" Classes="fieldLabel" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="Display_BillingAddress" Grid.Row="9" Grid.Column="1" TextWrapping="Wrap"/>
                                 </Grid>
 
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
@@ -406,14 +428,14 @@
                     </Grid>
                     <Grid x:Name="Edit_PersonFields" ColumnDefinitions="*,*,*" ColumnSpacing="12">
                         <StackPanel Spacing="5">
-                            <TextBlock Text="First Name *" Classes="fieldLabel"/>
+                            <TextBlock x:Name="Edit_NameLabel" Text="First Name *" Classes="fieldLabel"/>
                             <TextBox x:Name="Edit_Name" Classes="input" MaxLength="200"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="5">
-                            <TextBlock Text="Last Name *" Classes="fieldLabel"/>
+                            <TextBlock x:Name="Edit_SurnameLabel" Text="Last Name *" Classes="fieldLabel"/>
                             <TextBox x:Name="Edit_Surname" Classes="input" MaxLength="200"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="5">
+                        <StackPanel x:Name="Edit_PeselPanel" Grid.Column="2" Spacing="5">
                             <TextBlock Text="PESEL *" Classes="fieldLabel"/>
                             <TextBox x:Name="Edit_PESEL" Classes="input" MaxLength="11"/>
                         </StackPanel>
@@ -428,11 +450,11 @@
                             <TextBox x:Name="Edit_TaxIdentifier" Classes="input" MaxLength="60"/>
                         </StackPanel>
                     </Grid>
-                    <TextBlock Text="Changing client type and saving clears the identity fields that do not apply to the selected type." Classes="caption" TextWrapping="Wrap"/>
+                    <TextBlock Text="Changing client type clears only the identifiers that no longer apply. Contact names and addresses are retained; PESEL is removed for business clients." Classes="caption" TextWrapping="Wrap"/>
 
                     <Grid ColumnDefinitions="1.4*, *, 0.9*, 0.8*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="5">
-                            <TextBlock Text="Address *" Classes="fieldLabel"/>
+                            <TextBlock x:Name="Edit_AddressLabel" Text="Address *" Classes="fieldLabel"/>
                             <TextBox x:Name="Edit_Address" Classes="input"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="5">
@@ -448,6 +470,20 @@
                                 <TextBox x:Name="Edit_TaxAmount" Classes="input" MaxLength="24"/>
                         </StackPanel>
                     </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="Email (optional)" Classes="fieldLabel"/>
+                                <TextBox x:Name="Edit_Email" Classes="input" Watermark="contact@example.com" MaxLength="254"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="Phone (optional)" Classes="fieldLabel"/>
+                                <TextBox x:Name="Edit_Phone" Classes="input" Watermark="+48 ..." MaxLength="50"/>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Billing address (optional)" Classes="fieldLabel"/>
+                            <TextBox x:Name="Edit_BillingAddress" Classes="input" Watermark="Leave blank to use the address above" MaxLength="250"/>
+                        </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Spacing="5">
                             <TextBlock Text="Tax calculation" Classes="fieldLabel"/>

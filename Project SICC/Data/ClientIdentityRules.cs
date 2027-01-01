@@ -27,13 +27,21 @@ internal static class ClientIdentityRules
     {
         client.Address = CatalogRules.Required(client.Address, "an address", 250);
         client.CompanyType = client.CompanyType.Trim();
+        client.BillingAddress = NormalizeOptional(client.BillingAddress, "Billing address", 250);
+        client.Email = NormalizeOptional(client.Email, "Email", 254);
+        client.PhoneNumber = NormalizeOptional(client.PhoneNumber, "Phone number", 50);
+        if (client.Email is not null &&
+            (!System.Net.Mail.MailAddress.TryCreate(client.Email, out var email) || email.Address != client.Email))
+            throw new CatalogValidationException("Enter a valid contact email address.");
 
         if (client.IsBusiness)
         {
             client.CompanyName = CatalogRules.Required(client.CompanyName, "a company name", 200);
             client.TaxIdentifier = NormalizeTaxIdentifier(client.TaxIdentifier);
-            // Legacy individual columns remain non-null but are not identities for companies.
-            client.Name = client.Surname = client.PESEL = string.Empty;
+            // Personal contact names are optional, but a company does not have a personal PESEL.
+            client.Name = NormalizeOptional(client.Name, "Contact first name", 200) ?? string.Empty;
+            client.Surname = NormalizeOptional(client.Surname, "Contact last name", 200) ?? string.Empty;
+            client.PESEL = string.Empty;
         }
         else
         {
@@ -46,6 +54,15 @@ internal static class ClientIdentityRules
         }
         if (client.CompanyType.Length > 200)
             throw new CatalogValidationException("Company type is too long (maximum 200 characters).");
+    }
+
+    private static string? NormalizeOptional(string? input, string label, int maximum)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return null;
+        var value = input.Trim();
+        if (value.Length > maximum)
+            throw new CatalogValidationException($"{label} is too long (maximum {maximum} characters).");
+        return value;
     }
 
     internal static async Task EnsureUniqueAsync(AppDbContext db, Client client, int? excludedId = null)

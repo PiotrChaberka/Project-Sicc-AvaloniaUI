@@ -23,11 +23,13 @@ internal sealed class SpreadsheetExportService
         {
             case "clients":
             {
-                bool revenue=sensitive.Contains(4), tax=sensitive.Contains(5), pesel=sensitive.Contains(6), address=sensitive.Contains(7), identifier=sensitive.Contains(10);
+                bool revenue=sensitive.Contains(4), tax=sensitive.Contains(5), pesel=sensitive.Contains(6), address=sensitive.Contains(7), identifier=sensitive.Contains(10),
+                    contact=sensitive.Contains(11), email=sensitive.Contains(12), phone=sensitive.Contains(13), billing=sensitive.Contains(14);
                 var records=await db.Clients.AsNoTracking().OrderBy(x=>x.Id)
-                    .Select(x=>new {x.Id,x.Name,x.Surname,x.CompanyType,Revenue=revenue?(decimal?)x.Revenue:null,
-                        Tax=tax?(decimal?)x.Tax:null,PESEL=pesel?x.PESEL:null,Address=address?x.Address:null,x.IsBusiness,x.CompanyName,TaxIdentifier=identifier?x.TaxIdentifier:null}).ToListAsync(ct);
-                return records.Select(x=>new Row(new object?[]{x.Id,x.Name,x.Surname,x.CompanyType,x.Revenue,x.Tax,x.PESEL,x.Address,x.IsBusiness?"Business":"Individual",x.CompanyName,x.TaxIdentifier})).ToArray();
+                    .Select(x=>new {x.Id,Name=x.IsBusiness?null:x.Name,Surname=x.IsBusiness?null:x.Surname,x.CompanyType,Revenue=revenue?(decimal?)x.Revenue:null,
+                        Tax=tax?(decimal?)x.Tax:null,PESEL=pesel&&!x.IsBusiness?x.PESEL:null,Address=address?x.Address:null,x.IsBusiness,x.CompanyName,TaxIdentifier=identifier?x.TaxIdentifier:null,
+                        ContactName=contact&&x.IsBusiness?(x.Name+" "+x.Surname):null,Email=email?x.Email:null,Phone=phone?x.PhoneNumber:null,Billing=billing?x.BillingAddress:null}).ToListAsync(ct);
+                return records.Select(x=>new Row(new object?[]{x.Id,x.Name,x.Surname,x.CompanyType,x.Revenue,x.Tax,x.PESEL,x.Address,x.IsBusiness?"Business":"Individual",x.CompanyName,x.TaxIdentifier,x.ContactName?.Trim(),x.Email,x.Phone,x.Billing})).ToArray();
             }
             case "contractors":
             {

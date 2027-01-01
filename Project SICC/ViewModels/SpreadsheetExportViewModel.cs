@@ -14,7 +14,8 @@ public sealed class SpreadsheetExportViewModel : ViewModelBase
     {
         new("Clients", "clients", "Individual and business clients, including optional tax identifiers and financial details.",
             new Field[] { new("ID", Width:65), new("Name"), new("Surname"), new("Company type", Width:135),
-                new("Revenue", false, true), new("Tax", false, true), new("PESEL", false, true), new("Address", false, true, 200), new("Client kind", Width:110), new("Company name", Width:180), new("Tax identifier", false, true, 135) }),
+                new("Revenue", false, true), new("Tax", false, true), new("PESEL", false, true), new("Address", false, true, 200), new("Client kind", Width:110), new("Company name", Width:180), new("Tax identifier", false, true, 135), new("Business contact name", false, true, 170),
+                new("Email", false, true, 190), new("Phone", false, true, 150), new("Billing address", false, true, 200) }),
         new("Contractors", "contractors", "Supplier and own-issuer profiles with optional billing details.",
             new Field[] { new("ID", Width:65), new("Name"), new("Company", Width:165), new("City", Width:110),
                 new("Country", false), new("Email", false, true, 190), new("Phone", false, true, 150),

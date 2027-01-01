@@ -11,7 +11,7 @@ SICC follows semantic versioning: increment the patch for fixes, the minor versi
 - **Home** — Overview of available sections and upcoming workflow stages.
 - **Clients** (connected to PostgreSQL via `AppDbContext.Clients`):
   - Add new clients with an editable percentage estimate or a custom tax amount (supports `.` and `,` decimal separators). The existing monetary fields keep their currency; the estimate is not a statutory tax computation.
-  - Look up clients by ID or PESEL, or search business buyers by company name or applicable NIP. Business clients do not require a fictitious PESEL or personal name.
+  - Look up clients by ID or PESEL, or search business buyers by company name or applicable NIP. Business clients preserve optional contact names, email, phone and street address while adding company name, applicable NIP and optional billing address. No fictitious PESEL or personal name required.
   - Edit records without silently recalculating the stored tax amount; select percentage mode explicitly to recalculate. An inline confirmation protects deletion.
   - In-page status banner for validation, database errors, and action confirmations.
 - **Contractors** (four database-backed modules, with connection counts displayed on the Home and Contractors pages):
@@ -22,7 +22,7 @@ SICC follows semantic versioning: increment the patch for fixes, the minor versi
 
 ## Contractor database migration
 
-After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted. BusinessClientsAndIssuerProfiles adds business-client identity fields and the issuer flag without altering existing profile data. SimplifiedSalesLedger adds four new tables and verified year-specific reference limits; existing records are preserved.
+After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted. BusinessClientsAndIssuerProfiles adds business-client identity fields and the issuer flag without altering existing profile data. SimplifiedSalesLedger adds four new tables and verified year-specific reference limits; existing records are preserved. ClientContactAndBillingDetails adds optional shared contact and billing fields.
 
 ## Spreadsheet export
 

@@ -34,11 +34,17 @@ namespace Project_SICC.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("BillingAddress")
+                        .HasColumnType("text");
+
                     b.Property<string>("CompanyName")
                         .HasColumnType("text");
 
                     b.Property<string>("CompanyType")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Email")
                         .HasColumnType("text");
 
                     b.Property<bool>("IsBusiness")
@@ -50,6 +56,9 @@ namespace Project_SICC.Migrations
 
                     b.Property<string>("PESEL")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PhoneNumber")
                         .HasColumnType("text");
 
                     b.Property<decimal>("Revenue")

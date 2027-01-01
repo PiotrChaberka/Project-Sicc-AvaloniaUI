@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 - 2027-01-01 - Shared client contact and company details
+
+- Remade the person/company toggle so business clients retain optional contact names, email, phone and the standard address alongside company name, applicable NIP and separate billing address.
+- Do not require or fabricate a PESEL or personal name for business customers. Existing individual and business identities, search and manual tax estimates remain intact.
+- Added privacy-aware spreadsheet fields and a nullable additive migration; existing data table counts unchanged after a verified local backup.
+- Verified 179 regression checks and three additional migration Up/Down/reapply checks using disposable PostgreSQL.
+
 ## 1.7.0 - 2026-12-31 - Simplified sales records
 
 - Implemented a PostgreSQL-backed sales ledger linking designated own Contractor issuers to individual or business Client buyers. Record the date, amount due in PLN, description and optional document reference; stored party snapshots preserve historical identity.

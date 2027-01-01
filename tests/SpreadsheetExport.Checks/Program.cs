@@ -213,10 +213,15 @@ internal static class Program
         Check(ClientIdentityRules.NormalizeTaxIdentifier("DE-TEST-123") == "DETEST123", "Other tax identifiers retain country letters");
         Check(ClientIdentityRules.NormalizeTaxIdentifier("  ") is null, "Tax identifier remains optional");
         var company = new Client { IsBusiness = true, CompanyName = " Test Buyer ", TaxIdentifier = "PL0000000001",
-            Name = "unused", Surname = "unused", PESEL = "unused", Address = " Synthetic " };
+            Name = " Contact ", Surname = " Test ", PESEL = "unused", Address = " Synthetic ",
+            Email = " test@example.invalid ", PhoneNumber = " +48 123 ", BillingAddress = " Invoice address " };
         ClientIdentityRules.NormalizeAndValidate(company);
-        Check(company.Name == "" && company.Surname == "" && company.PESEL == "" && company.DisplayName == "Test Buyer",
-            "Business normalization clears non-applicable personal identity fields");
+        Check(company.Name == "Contact" && company.Surname == "Test" && company.PESEL == "" && company.DisplayName == "Test Buyer",
+            "Business normalization retains optional contact names but clears personal identifier");
+        Check(company.Email=="test@example.invalid" && company.PhoneNumber=="+48 123" && company.InvoiceAddress=="Invoice address",
+            "Optional contact and billing details normalized");
+        company.BillingAddress=null;
+        Check(company.InvoiceAddress=="Synthetic","Invoice address falls back to main address");
         var person = new Client { Name = " Name ", Surname = " Test ", PESEL = "00000000099", Address = "Test",
             CompanyType = "Person", CompanyName = "unused", TaxIdentifier = "unused" };
         ClientIdentityRules.NormalizeAndValidate(person);
@@ -246,14 +251,18 @@ internal static class Program
         try
         {
             FillBusiness("Demo Buyer","PL 000-000-00-01");
-            Check(!C<StackPanel>("Add_PersonFields").IsVisible && C<StackPanel>("Add_BusinessFields").IsVisible,"Business creation hides name, surname and PESEL");
-            C<TextBox>("Add_Name").Text="Unused";C<TextBox>("Add_Surname").Text="Unused";C<TextBox>("Add_PESEL").Text="00000000099";
+            Check(C<StackPanel>("Add_PersonFields").IsVisible && C<StackPanel>("Add_BusinessFields").IsVisible && !C<StackPanel>("Add_PeselPanel").IsVisible,"Business creation retains optional contact names and hides PESEL");
+            C<TextBox>("Add_Name").Text="Sample";C<TextBox>("Add_Surname").Text="Contact";C<TextBox>("Add_PESEL").Text="00000000099";
+            C<TextBox>("Add_Email").Text="contact@example.invalid";
+            C<TextBox>("Add_Phone").Text="+48 123456789";
+            C<TextBox>("Add_BillingAddress").Text="Synthetic billing";
             CClick("AddClientButton");Wait(()=>C<TextBlock>("StatusText").Text?.StartsWith("Added Demo Buyer",StringComparison.Ordinal)==true && C<Button>("AddClientButton").IsEnabled,"Create business buyer without personal or optional financial inputs");
             using(var db=new AppDbContext(options))
             {
                 var buyer=db.Clients.Single(x=>x.TaxIdentifier=="0000000001");
                 firstId=buyer.Id;
-                Check(buyer.IsBusiness&&buyer.Name==""&&buyer.Surname==""&&buyer.PESEL==""&&buyer.CompanyType==""&&buyer.Revenue==0&&buyer.Tax==0,"Persist business with no fictitious personal fields");
+                Check(buyer.IsBusiness&&buyer.Name=="Sample"&&buyer.Surname=="Contact"&&buyer.PESEL==""&&buyer.CompanyType==""&&buyer.Revenue==0&&buyer.Tax==0,"Persist business with optional contact but no fictitious personal identifier");
+                Check(buyer.Email=="contact@example.invalid"&&buyer.PhoneNumber=="+48 123456789"&&buyer.InvoiceAddress=="Synthetic billing","Business contact details and billing address persist");
             }
             FillBusiness("Demo Buyer","0000000002");CClick("AddClientButton");
             Wait(()=>C<TextBox>("Add_CompanyName").Text==""&&C<Button>("AddClientButton").IsEnabled,"Second company can be saved with empty personal identifiers");
@@ -267,9 +276,14 @@ internal static class Program
             Wait(()=>C<Border>("Search_ResultPanel").IsVisible&&C<TextBlock>("Display_Id").Text==firstId.ToString(),"Lookup exact business NIP");
             Check(C<TextBlock>("Display_FullName").Text=="Demo Buyer" && C<TextBlock>("Display_IdentifierLabel").Text=="NIP / Tax ID" && !C<TextBlock>("Display_Surname").IsVisible,"Business display uses company name and NIP");
             CClick("EditButton");Pump();
-            Check(C<CheckBox>("Edit_IsBusiness").IsChecked==true && C<TextBox>("Edit_CompanyName").Text=="Demo Buyer" && !C<Grid>("Edit_PersonFields").IsVisible,"Edit loads stored business identity without personal fields");
-            C<TextBox>("Edit_CompanyName").Text="Demo Buyer A";CClick("SaveClientButton");
+            Check(C<CheckBox>("Edit_IsBusiness").IsChecked==true && C<TextBox>("Edit_CompanyName").Text=="Demo Buyer" && C<Grid>("Edit_PersonFields").IsVisible && !C<StackPanel>("Edit_PeselPanel").IsVisible,"Edit loads business and optional contact names, hiding PESEL");
+            Check(C<TextBox>("Edit_Name").Text=="Sample"&&C<TextBox>("Edit_Email").Text=="contact@example.invalid"&&C<TextBox>("Edit_BillingAddress").Text=="Synthetic billing","Edit loads stored optional contact fields");
+            C<TextBox>("Edit_CompanyName").Text="Demo Buyer A";
+            C<TextBox>("Edit_Name").Text="Edited";
+            C<TextBox>("Edit_Email").Text="edited@example.invalid";
+            CClick("SaveClientButton");
             Wait(()=>C<TextBlock>("Display_FullName").Text=="Demo Buyer A"&&!C<Border>("EditPanel").IsVisible,"Edit business and refresh display");
+            Check(C<TextBlock>("Display_ContactName").Text=="Edited Contact"&&C<TextBlock>("Display_Email").Text=="edited@example.invalid"&&C<TextBlock>("Display_BillingAddress").Text=="Synthetic billing","Business summary displays edited contact and billing address");
             C<TextBox>("Search_Id").Text="Demo Buyer";CClick("SearchButton");
             Wait(()=>C<Border>("Search_AmbiguousPanel").IsVisible,"Shared company name presents explicit ambiguity list");
             Check(!C<Border>("Search_ResultPanel").IsVisible && C<ListBox>("Search_Matches").Items.Count==2,"Ambiguous lookup never silently selects first client");
@@ -323,6 +337,11 @@ internal static class Program
         Wait(()=>clientExport.IsCompleted,"Load updated client export projection");
         var businessRow=clientExport.GetAwaiter().GetResult().Single(x=>(int)x.Values[0]! ==firstId);
         Check((string?)businessRow.Values[8]=="Business"&&(string?)businessRow.Values[9]=="Demo Buyer A"&&businessRow.Values[10] is null,"Client export has business identity with tax identifier privacy default");
+        Check(businessRow.Values[1] is null&&businessRow.Values[2] is null&&businessRow.Values.Skip(11).All(x=>x is null),"Business contact name, email, phone and billing address withheld by default");
+        var contactExport=exporter.LoadAsync(Datasets[0],new HashSet<int>{11,12,14},CancellationToken.None);
+        Wait(()=>contactExport.IsCompleted,"Load opted-in business contact export");
+        var contactRow=contactExport.GetAwaiter().GetResult().Single(x=>(int)x.Values[0]! ==firstId);
+        Check((string?)contactRow.Values[11]=="Edited Contact"&&(string?)contactRow.Values[12]=="edited@example.invalid"&&contactRow.Values[13] is null&&(string?)contactRow.Values[14]=="Synthetic billing","Only specifically selected contact fields included");
         var privateExport=exporter.LoadAsync(Datasets[0],new HashSet<int>{10},CancellationToken.None);
         Wait(()=>privateExport.IsCompleted,"Load opted-in NIP projection");
         Check((string?)privateExport.GetAwaiter().GetResult().Single(x=>(int)x.Values[0]! ==firstId).Values[10]=="0000000001","Tax identifier is exported only when selected");
