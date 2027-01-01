@@ -55,6 +55,7 @@ internal static class Program
             VerifyBusinessRules();
             LedgerChecks.VerifyRules(Check);
             InvoiceChecks.VerifyRules(Check);
+            InvoiceReportChecks.VerifyRules(Check);
             VerifySettingsStore(dir);
             var connection=Environment.GetEnvironmentVariable("SICC_EXPORT_TEST_CONNECTION");
             DbContextOptions<AppDbContext>? options=null;
@@ -81,9 +82,11 @@ internal static class Program
                 VerifyClientTaxUi(options);
                 VerifyBusinessAndIssuerUi(options,service);
                 Task.Run(()=>LedgerChecks.VerifyDatabase(options,dir,Check)).GetAwaiter().GetResult();
-                LedgerChecks.VerifyUi(options,Check);
+
                 Task.Run(()=>InvoiceChecks.VerifyDatabase(options,dir,Check)).GetAwaiter().GetResult();
                 InvoiceChecks.VerifyUi(options,Check);
+                Task.Run(()=>InvoiceReportChecks.VerifyDatabase(options,dir,Check)).GetAwaiter().GetResult();
+                InvoiceReportChecks.VerifyUi(options,Check);
             }
             else Console.WriteLine("SKIP: PostgreSQL and UI checks (SICC_EXPORT_TEST_CONNECTION not provided).");
 

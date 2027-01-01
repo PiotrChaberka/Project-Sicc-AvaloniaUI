@@ -22,7 +22,7 @@ SICC follows semantic versioning: increment the patch for fixes, the minor versi
 
 ## Contractor database migration
 
-After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted. BusinessClientsAndIssuerProfiles adds business-client identity fields and the issuer flag without altering existing profile data. SimplifiedSalesLedger adds four new tables and verified year-specific reference limits; existing records are preserved. ClientContactAndBillingDetails adds optional shared contact and billing fields.
+After backing up an existing database, run `dotnet ef database update` from the `Project SICC` project directory. The `ContractorBillingAndSafeDelete` migration adds nullable billing fields to the existing Contractors table and restricts deletion when Contracts reference a contractor. It preserves existing Clients, Contractors, Contracts and Products records. The prior AddNewTables migration must already be applied on an existing schema. The subsequent ContractActivityLog migration creates the audit table, retaining event records even when their contract is deleted. BusinessClientsAndIssuerProfiles adds business-client identity fields and the issuer flag without altering existing profile data. SimplifiedSalesLedger adds four new tables and verified year-specific reference limits; existing records are preserved. ClientContactAndBillingDetails adds optional shared contact and billing fields. ContractorInvoices adds only invoices and invoice lines; IssuerQuarterlyLimits adds a nullable configuration column on Contractors. No new report table is maintained.
 
 ## Spreadsheet export
 
@@ -39,21 +39,19 @@ After backing up an existing database, run `dotnet ef database update` from the 
 - Drafts can be edited/deleted; confirmed records retain historical identity, product and amount snapshots. Local exclusion of an erroneous record requires confirmation and reason and does not cancel a legally issued invoice. A matching legacy sale may be linked explicitly without changing or deleting its source.
 - PDF generation uses QuestPDF 2026.9.2 under its Community licence for eligible users; verify [licensing](https://www.questpdf.com/license/community.html) before distributing commercially outside those terms.
 
-## Simplified records
+## Simplified records / unregistered activity
 
-- In Contractors → Contractor Details, add or edit your own profile and check **Own invoice issuer (seller)**. Supplier profiles stay unmarked.
-- In Clients, add a buyer as an individual or choose **Business / organization client**. A business does not require PESEL. Register your own business as an issuer, not as the purchaser.
-- Open **Simplified records** from Home or navigation. Select the issuer and buyer, record the sale/entitlement date, description, amount due in PLN and optional unique document reference. Record individual payments by receipt date and amount separately.
-- Select a calendar year, issuer, quarter and optional search; the directory is grouped by issuer ID and sorted by date. Export filtered rows directly as CSV or Excel. The report includes all matching rows, not just visible ones. Voided records are excluded by default, and if included their eligible due amount is zero.
-- Quarterly cards show the amounts due across all issuer profiles of the single legal operator, even if a report is filtered. Payment dates do not move a sale into a different quarter; received amounts are shown separately. Client-profile revenue and supplier purchases are not included.
-- The reference limit for unregistered activity is PLN 10,813.50 per calendar quarter in 2026 and PLN 11,137.50 in 2027. Exactly equal is not exceeded; an additional grosz is. Unknown years require a sourced configured limit. See [official guidance](https://biznes.gov.pl/pl/portal/00115) and [minimum wage](https://www.gov.pl/web/rodzina/minimalne-wynagrodzenie-za-prace). This is a manual bookkeeping register and reference warning, not a tax return, legal-status certification or automatic registration tool.
-- Corrections require a reason and keep an audit history. Reverse erroneous receipts or void erroneous manual entries with confirmation; these are bookkeeping corrections, not automatic refunds. Linked profiles cannot be deleted while sales records reference them.
-- Settings → Modules & navigation → Show unregistered activity tools controls visibility only; saved records, legal status and reference-limit settings are not changed.
+- In Contractors → Contractor Details, designate your own seller profile with **Own invoice issuer (seller)**. Save it, select the saved issuer and configure the quarterly reference for a calendar year in the issuer form. The 2026 reference is PLN 10,813.50 and 2027 is PLN 11,137.50; missing future years are not silently assigned a statutory limit. See [official guidance](https://biznes.gov.pl/pl/portal/00115).
+- Add the buyer in Clients and the issuer's eligible contract and products in Contractors. Prepare the multi-line invoice in Contractors → Invoices, and record its actual issuance through the applicable channel.
+- Open Simplified records from Home or navigation. Choose year, issuer and quarter; all four calendar-quarter cards use the sale date and sum each recorded invoice header once. Drafts and excluded local records do not count. The selected issuer's reference appears on each quarter card; the separate all-issuer warning aggregates the single legal operator's recorded invoices.
+- Export the filtered invoices to CSV or Excel from the report. It contains invoice, issuer, buyer, contract, sale/issue dates, line count, net/VAT/gross totals and cumulative gross in the exported selection. Search and quarter filters do not change the four quarterly dashboard totals.
+- This is a read-only gross-invoice reference report, not a tax calculation or legal registration determination. Where VAT applies, confirm the applicable statutory revenue basis. Settings controls visibility only.
+- Legacy manual sales, receipts and audit history remain intact in the database; the read-only archive is not added independently to invoice totals. Reconcile a genuine legacy sale by preparing and recording a matching invoice with explicit link, same issuer/buyer/sale date/amount and valid contract/product lines. Nothing has been dropped or automatically converted.
 
 ## Planned Features
 
-- Convert Simplified records to a read-only invoice-derived report and issuer-specific limit configuration; KSeF integration remains separate from local draft preparation and recording.
-- A default-issuer selector can streamline future invoice creation. [Simplified records roadmap](https://trello.com/c/Lf7qYhxF).
+- Proper KSeF integration and externally valid corrective-document workflows. Local draft PDF and recording of already-issued invoices are currently supported.
+- Verified scheduled backups, least-privilege database credentials and clean-install migration hardening remain separate safety work.
 
 ## UI & Navigation Structure
 

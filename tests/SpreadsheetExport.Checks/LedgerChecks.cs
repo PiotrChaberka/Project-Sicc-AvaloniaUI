@@ -111,36 +111,4 @@ internal static class LedgerChecks
         XNamespace ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         check(XDocument.Load(stream).Descendants(ns+"row").Count()==2,"XLSX ledger export has header and one filtered record");
     }
-
-    internal static void VerifyUi(DbContextOptions<AppDbContext> options,Action<bool,string> check)
-    {
-        var service=new SimplifiedLedgerService(()=>new AppDbContext(options));
-        var v=new SimplifiedRecordsPageView(service);
-        T C<T>(string name) where T:Control=>v.FindControl<T>(name)!;
-        var window=new Window{Width=1100,Height=760,Content=v,ShowActivated=false,ShowInTaskbar=false,Position=new PixelPoint(-10000,-10000),SystemDecorations=SystemDecorations.None};
-        void Pump(){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
-        void Wait(Func<bool> done,string name){var sw=Stopwatch.StartNew();while(!done()&&sw.Elapsed<TimeSpan.FromSeconds(15))Pump();check(done(),name);}
-        void Click(string name)=>C<Button>(name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        window.Show();window.UpdateLayout();
-        try
-        {
-            Wait(()=>C<TextBlock>("DbStatus").Text=="Connected","Ledger UI connects to synthetic DB");
-            C<TextBox>("YearInput").Text="2027";Wait(()=>C<ItemsControl>("QuarterCards").ItemsSource?.Cast<object>().Count()==4,"Four calendar-quarter dashboard cards load");
-            var issuer=C<ComboBox>("ReportIssuer").ItemsSource!.Cast<LedgerPartyOption>().Single(x=>x.Label.Contains("Ledger Issuer B"));
-            C<ComboBox>("ReportIssuer").SelectedItem=issuer;Wait(()=>C<ListBox>("SalesList").ItemsSource?.Cast<object>().Count()==1,"Issuer UI filter selects only its sales");
-            check(C<Button>("ExportButton").IsEnabled,"Filtered report export enabled");
-            var all=C<ComboBox>("ReportIssuer").ItemsSource!.Cast<LedgerPartyOption>().First();
-            C<ComboBox>("ReportIssuer").SelectedItem=all;
-            Click("NewButton");Pump();
-            C<ComboBox>("IssuerInput").SelectedItem=C<ComboBox>("IssuerInput").ItemsSource!.Cast<LedgerPartyOption>().Single(x=>x.ID==issuer.ID);
-            C<ComboBox>("BuyerInput").SelectedItem=C<ComboBox>("BuyerInput").ItemsSource!.Cast<LedgerPartyOption>().Single(x=>x.Label=="Renamed buyer");
-            C<DatePicker>("SaleDateInput").SelectedDate=new DateTimeOffset(2027,6,30,0,0,0,TimeSpan.Zero);
-            C<TextBox>("DueInput").Text="350,00";C<TextBox>("DescriptionInput").Text="Test UI sale";C<TextBox>("ReferenceInput").Text="QA-UI-1";
-            Click("SaveSaleButton");Wait(()=>C<TextBlock>("StatusText").Text=="Sale recorded.","Ledger UI creates synthetic sale");
-            C<TextBox>("PaymentAmountInput").Text="100,00";C<DatePicker>("PaymentDateInput").SelectedDate=new DateTimeOffset(2027,7,1,0,0,0,TimeSpan.Zero);
-            Click("RecordPaymentButton");Wait(()=>C<TextBlock>("StatusText").Text=="Payment recorded.","Ledger UI records partial payment");
-            check(C<TextBlock>("PaymentTitle").Text!.Contains("100"),"Payment panel reflects received amount");
-        }
-        finally{window.Close();}
-    }
 }

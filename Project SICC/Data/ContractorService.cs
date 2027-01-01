@@ -67,6 +67,23 @@ public sealed class ContractorService
         return contractor.ID;
     }
 
+    public async Task<string> SaveIssuerLimitAsync(int id,int year,decimal? amount,string? source)
+    {
+        if(!LedgerRules.ValidYear(year))throw new ContractorOperationException("Choose a valid year.");
+        using var db=_createContext();
+        await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var contractor=await db.Contractors.FindAsync(id)??throw new ContractorOperationException("Issuer profile not found.");
+        if(!contractor.IsIssuer)throw new ContractorOperationException("Save this contractor as an own issuer before configuring its limit.");
+        try
+        {
+            contractor.IssuerLimitsJson=amount.HasValue?IssuerLimitRules.Set(contractor.IssuerLimitsJson,year,amount.Value,source):
+                IssuerLimitRules.Clear(contractor.IssuerLimitsJson,year);
+        }
+        catch(CatalogValidationException ex){throw new ContractorOperationException(ex.Message);}
+        await db.SaveChangesAsync();await tx.CommitAsync();return contractor.IssuerLimitsJson;
+    }
+
+
     public async Task DeleteAsync(int id)
     {
         using var db = _createContext();

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.0 - 2027-01-01 - Invoice-derived quarterly reporting
+
+- Replaced the independent manual sales-entry page with a read-only invoice-based Simplified records report. Each already-issued invoice header contributes its gross total once, grouped by own issuer Contractor and calendar quarter of the sale date, regardless of issue date or product-line count.
+- Added issuer/year reference-limit configuration directly to Contractor Details using a single nullable JSON column, with verified 2026/2027 defaults, source and per-year reset. The report reads the selected issuer's configured amount; separate all-issuer reference totals are not reduced by report filters.
+- Added issuer/year/quarter/search filters and direct invoice-derived CSV/XLSX exports. Drafts and locally excluded records are not included; VAT-inclusive totals are explicitly identified as gross reference amounts.
+- Preserved previous manual sales, payments, history and limits in their existing tables. Legacy archive shows unmatched and reconciled entries read-only; explicit matching invoice linkage never invents missing contract/product data or counts a sale twice.
+- Applied the additive one-column migration after a verified local PostgreSQL backup. All eleven existing data table counts unchanged; 230 isolated regression checks passed.
+
 ## 1.9.0 - 2027-01-01 - Contractor invoices
 
 - Added Contractors → Invoices with an issuer, contract belonging to the issuer and active on the sale date, buyer Client, and one or more catalogue product lines.

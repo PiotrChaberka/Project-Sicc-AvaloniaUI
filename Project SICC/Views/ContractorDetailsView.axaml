@@ -53,10 +53,24 @@
 
                         <Border Classes="cardSubtle">
                             <StackPanel Spacing="6">
-                                <CheckBox x:Name="IssuerInput" Content="Own invoice issuer (seller)"/>
-                                <TextBlock Text="Mark this only if it represents your own seller profile. This is a role, not a legal business status." Classes="caption" TextWrapping="Wrap"/>
+                                <CheckBox x:Name="IssuerInput" Content="Own invoice issuer (seller)" IsCheckedChanged="OnIssuerChecked"/>
+                                <TextBlock Text="Mark this only if it represents your own seller profile. Save and select an issuer profile to configure annual quarterly limits. This role does not determine legal business status." Classes="caption" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
+                          <Border x:Name="IssuerLimitPanel" Classes="cardSubtle" IsVisible="False">
+                            <StackPanel Spacing="8">
+                              <TextBlock Text="Quarterly revenue reference" Classes="sectionTitle"/>
+                              <TextBlock Text="The Simplified records report uses the saved limit for this issuer and calendar year. Official defaults are offered for verified years." Classes="caption" TextWrapping="Wrap"/>
+                              <Grid ColumnDefinitions="*,1.2*" ColumnSpacing="8">
+                                <StackPanel Spacing="5"><TextBlock Text="Year" Classes="fieldLabel"/><TextBox x:Name="IssuerLimitYear" Classes="input" MaxLength="4" TextChanged="OnLimitYearChanged"/></StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Quarterly limit (PLN)" Classes="fieldLabel"/><TextBox x:Name="IssuerLimitAmount" Classes="input" Watermark="11137.50"/></StackPanel>
+                              </Grid>
+                              <StackPanel Spacing="5"><TextBlock Text="Source / explanation" Classes="fieldLabel"/><TextBox x:Name="IssuerLimitSource" Classes="input" MaxLength="500" Watermark="Official source or custom reference"/></StackPanel>
+                              <TextBlock x:Name="IssuerLimitHint" Classes="caption" TextWrapping="Wrap"/>
+                              <Button x:Name="SaveIssuerLimitButton" Classes="secondary" Content="Save annual reference limit" Click="OnSaveIssuerLimitClick" HorizontalAlignment="Stretch"/>
+                              <Button x:Name="ResetIssuerLimitButton" Classes="ghost" Content="Reset this year to official reference" Click="OnResetIssuerLimitClick" HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+                          </Border>
                         <StackPanel Spacing="5">
                             <TextBlock Text="Full Name *" Classes="fieldLabel"/>
                             <TextBox x:Name="NameInput" Classes="input" Watermark="Anna Nowak" MaxLength="200"/>

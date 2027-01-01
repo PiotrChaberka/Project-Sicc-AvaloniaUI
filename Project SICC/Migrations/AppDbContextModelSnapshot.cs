@@ -182,6 +182,9 @@ namespace Project_SICC.Migrations
                     b.Property<bool>("IsIssuer")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("IssuerLimitsJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");

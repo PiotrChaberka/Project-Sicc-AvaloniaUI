@@ -36,6 +36,7 @@ namespace Project_SICC.Data
             });
 
             modelBuilder.Entity<Contractor>().ToTable("Contractors");
+            modelBuilder.Entity<Contractor>().Property(c => c.IssuerLimitsJson).HasColumnType("jsonb");
             modelBuilder.Entity<Contract>().ToTable("Contracts");
             modelBuilder.Entity<Product>().ToTable("Products");
             modelBuilder.Entity<ContractAuditEntry>().ToTable("ContractAuditEntries");

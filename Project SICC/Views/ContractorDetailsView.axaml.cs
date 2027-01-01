@@ -27,6 +27,7 @@ public partial class ContractorDetailsView : UserControl
     {
         _service = service;
         InitializeComponent();
+        IssuerLimitYear.Text = DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private async void OnLoaded(object? sender, RoutedEventArgs e)
@@ -116,7 +117,61 @@ public partial class ContractorDetailsView : UserControl
         DeleteButton.IsVisible = true;
         DeleteConfirmBar.IsVisible = false;
         StatusBanner.IsVisible = false;
+        RefreshIssuerLimit();
     }
+
+    private void OnIssuerChecked(object? sender, RoutedEventArgs e)
+    {
+        if(IssuerLimitPanel is not null)RefreshIssuerLimit();
+    }
+    private void OnLimitYearChanged(object? sender,TextChangedEventArgs e)
+    {
+        if(IssuerLimitPanel is not null&&IssuerLimitPanel.IsVisible)RefreshIssuerLimit();
+    }
+    private bool TryLimitYear(out int year)=>int.TryParse(IssuerLimitYear.Text,System.Globalization.NumberStyles.None,
+        System.Globalization.CultureInfo.InvariantCulture,out year)&&LedgerRules.ValidYear(year);
+    private void RefreshIssuerLimit()
+    {
+        var contractor=_contractors.FirstOrDefault(c=>c.ID==_selectedId);
+        IssuerLimitPanel.IsVisible=contractor?.IsIssuer==true&&IssuerInput.IsChecked==true;
+        if(!IssuerLimitPanel.IsVisible)return;
+        if(!TryLimitYear(out int year))
+        {
+            IssuerLimitHint.Text="Enter a year between 2000 and 2100.";IssuerLimitAmount.Text=IssuerLimitSource.Text="";
+            SaveIssuerLimitButton.IsEnabled=ResetIssuerLimitButton.IsEnabled=false;return;
+        }
+        var limit=IssuerLimitRules.Get(contractor!.IssuerLimitsJson,year);
+        IssuerLimitAmount.Text=limit.Amount?.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)??"";
+        IssuerLimitSource.Text=limit.Amount.HasValue?limit.Source:"";
+        IssuerLimitHint.Text=limit.IsInvalid?limit.Source:limit.IsCustom?"Saved custom reference for this issuer/year.":limit.Source;
+        SaveIssuerLimitButton.IsEnabled=!limit.IsInvalid;ResetIssuerLimitButton.IsEnabled=limit.IsCustom&&!limit.IsInvalid;
+    }
+    private async void OnSaveIssuerLimitClick(object? sender,RoutedEventArgs e)
+    {
+        if(!_selectedId.HasValue||!TryLimitYear(out int year))return;int id=_selectedId.Value;
+        try
+        {
+            decimal amount=CatalogRules.ParseMoney(IssuerLimitAmount.Text,"Quarterly reference limit");string? source=IssuerLimitSource.Text;
+            await RunBusyAsync(async()=>
+            {
+                var json=await _service.SaveIssuerLimitAsync(id,year,amount,source);
+                var local=_contractors.FirstOrDefault(c=>c.ID==id);if(local is not null)local.IssuerLimitsJson=json;
+                RefreshIssuerLimit();ShowMessage($"Saved issuer #{id} reference limit for {year}.","Success","CheckIcon");
+            });
+        }
+        catch(CatalogValidationException ex){ShowMessage(ex.Message,"Warning","AlertIcon");}
+    }
+    private async void OnResetIssuerLimitClick(object? sender,RoutedEventArgs e)
+    {
+        if(!_selectedId.HasValue||!TryLimitYear(out int year))return;int id=_selectedId.Value;
+        await RunBusyAsync(async()=>
+        {
+            var json=await _service.SaveIssuerLimitAsync(id,year,null,null);
+            var local=_contractors.FirstOrDefault(c=>c.ID==id);if(local is not null)local.IssuerLimitsJson=json;
+            RefreshIssuerLimit();ShowMessage($"Reset issuer #{id} reference for {year}.","Success","CheckIcon");
+        });
+    }
+
 
     private async void OnSaveClick(object? sender, RoutedEventArgs e)
     {
@@ -215,6 +270,7 @@ public partial class ContractorDetailsView : UserControl
         FormTitle.Text = "Add Contractor";
         FormHint.Text = "ID is generated automatically.";
         IssuerInput.IsChecked = false;
+        IssuerLimitPanel.IsVisible = false;
         NameInput.Text = CompanyInput.Text = EmailInput.Text = PhoneInput.Text = "";
         TaxInput.Text = AddressInput.Text = PostalInput.Text = CityInput.Text = CountryInput.Text = "";
         SaveButton.Content = "Save Contractor";

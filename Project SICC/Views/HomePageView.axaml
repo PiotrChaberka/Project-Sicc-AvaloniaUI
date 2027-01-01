@@ -148,7 +148,7 @@
                         </Grid>
                         <StackPanel Grid.Row="1" Spacing="4">
                             <TextBlock Text="Simplified records" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
-                            <TextBlock Text="Record sales by own issuer, track payments, review quarterly revenue and export the selected ledger." FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Review invoice-derived quarterly revenue by issuer and export the filtered report." FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
                             <TextBlock Text="Open" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}"/>
